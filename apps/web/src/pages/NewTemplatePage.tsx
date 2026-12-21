@@ -1,6 +1,6 @@
 import { FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { HtmlTemplateContent, TemplateType } from "@pdf-maker/core";
 import { CircleCheck, FileCode, FileText, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
+import { connectGoogle, extractDocId, pickGoogleDoc } from "@/lib/google";
 import { editorPath } from "@/lib/templates";
 import { cn } from "@/lib/utils";
 import { createDefaultTemplate } from "@/editor/constants/defaultTemplate";
@@ -24,7 +25,7 @@ const sources: Array<{ type: TemplateType; title: string; description: string; i
   {
     type: "gdoc",
     title: "Google Doc",
-    description: "Use an existing Google Doc as the template. Placeholders in the doc are replaced with your data.",
+    description: "Create or pick a Google Doc in the connected Drive. Placeholders in the doc are replaced with your data.",
     icon: FileText,
   },
 ];
@@ -32,8 +33,10 @@ const sources: Array<{ type: TemplateType; title: string; description: string; i
 export function NewTemplatePage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const googleStatus = useQuery({ queryKey: ["google-status"], queryFn: () => api.googleStatus() });
   const [name, setName] = useState("Untitled template");
   const [type, setType] = useState<TemplateType>("html");
+  const [gdocMode, setGdocMode] = useState<"create" | "pick" | "paste">("create");
   const [googleDocId, setGoogleDocId] = useState("");
   const [startMode, setStartMode] = useState<"blank" | "gallery">("blank");
   const [galleryId, setGalleryId] = useState<string | null>(null);
@@ -42,6 +45,7 @@ export function NewTemplatePage() {
   const [pending, setPending] = useState(false);
 
   const selectedGalleryTemplate = galleryId ? getGalleryTemplateById(galleryId) : null;
+  const googleReady = Boolean(googleStatus.data?.connected);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -54,25 +58,53 @@ export function NewTemplatePage() {
 
     setPending(true);
     try {
-      const gallerySeed = startMode === "gallery" && galleryId ? getGalleryTemplateById(galleryId) : null;
-      const seed = gallerySeed || createDefaultTemplate();
-      const html: HtmlTemplateContent = {
-        bodyHtml: seed.bodyHtml,
-        headerHtml: seed.headerHtml || "",
-        footerHtml: seed.footerHtml || "",
-        css: seed.css || "",
-        settings: seed.settings,
-        sampleData: seed.sampleData || {},
-      };
+      if (type === "html") {
+        const gallerySeed = startMode === "gallery" && galleryId ? getGalleryTemplateById(galleryId) : null;
+        const seed = gallerySeed || createDefaultTemplate();
+        const html: HtmlTemplateContent = {
+          bodyHtml: seed.bodyHtml,
+          headerHtml: seed.headerHtml || "",
+          footerHtml: seed.footerHtml || "",
+          css: seed.css || "",
+          settings: seed.settings,
+          sampleData: seed.sampleData || {},
+        };
+        const created = await api.createTemplate({ type: "html", name, html });
+        queryClient.invalidateQueries({ queryKey: ["templates"] });
+        navigate(editorPath(created.template));
+        return;
+      }
 
-      const created =
-        type === "html"
-          ? await api.createTemplate({ type: "html", name, html })
-          : await api.createTemplate({
-              type: "gdoc",
-              name,
-              gdoc: { googleDocId: extractDocId(googleDocId), sampleData: {} },
-            });
+      if (!googleReady) {
+        await connectGoogle(window.location.href);
+        return;
+      }
+
+      let docId = "";
+      if (gdocMode === "create") {
+        const createdDoc = await api.createGoogleDoc(name);
+        docId = createdDoc.doc.id;
+      } else if (gdocMode === "pick") {
+        const picked = await pickGoogleDoc();
+        if (!picked?.id) {
+          setPending(false);
+          return;
+        }
+        docId = picked.id;
+      } else {
+        docId = extractDocId(googleDocId);
+        if (!docId) {
+          setError("Paste a Google Doc URL or ID");
+          setPending(false);
+          return;
+        }
+      }
+
+      const created = await api.createTemplate({
+        type: "gdoc",
+        name,
+        gdoc: { googleDocId: docId, sampleData: {} },
+      });
       queryClient.invalidateQueries({ queryKey: ["templates"] });
       navigate(editorPath(created.template));
     } catch (err) {
@@ -175,23 +207,54 @@ export function NewTemplatePage() {
         )}
 
         {type === "gdoc" && (
-          <div className="space-y-2">
-            <Label htmlFor="gdoc">Google Doc URL or ID</Label>
-            <Input
-              id="gdoc"
-              placeholder="https://docs.google.com/document/d/..."
-              value={googleDocId}
-              onChange={(e) => setGoogleDocId(e.target.value)}
-              required
-            />
-            <p className="text-xs text-gray-500">Share the doc with your service account email first.</p>
+          <div className="space-y-3">
+            {!googleReady && (
+              <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                Connect Google in Settings before creating a Google Doc template. Domain-wide delegation also counts as
+                connected.
+              </div>
+            )}
+            <div className="grid gap-3 sm:grid-cols-3">
+              {(
+                [
+                  ["create", "Create new Doc"],
+                  ["pick", "Pick from Drive"],
+                  ["paste", "Paste URL"],
+                ] as const
+              ).map(([mode, label]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setGdocMode(mode)}
+                  className={`rounded-lg border-2 bg-white p-3 text-left text-sm font-semibold ${
+                    gdocMode === mode ? "border-[#407bff] shadow-sm" : "border-gray-200"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {gdocMode === "paste" && (
+              <div className="space-y-2">
+                <Label htmlFor="gdoc">Google Doc URL or ID</Label>
+                <Input
+                  id="gdoc"
+                  placeholder="https://docs.google.com/document/d/..."
+                  value={googleDocId}
+                  onChange={(e) => setGoogleDocId(e.target.value)}
+                />
+              </div>
+            )}
+            <p className="text-xs text-gray-500">
+              The Doc stays in the connected Google Drive. PDF Maker copies it as that user when generating a PDF.
+            </p>
           </div>
         )}
 
         {error && <p className="text-sm text-destructive">{error}</p>}
         <Button type="submit" disabled={pending} className="w-full md:w-[210px]">
           <Sparkles className="h-4 w-4" />
-          {pending ? "Creating..." : "Create Template"}
+          {pending ? "Creating..." : type === "gdoc" && !googleReady ? "Connect Google" : "Create Template"}
         </Button>
       </form>
       <WysiwygTemplateGalleryModal
@@ -206,9 +269,4 @@ export function NewTemplatePage() {
       />
     </div>
   );
-}
-
-function extractDocId(value: string) {
-  const match = value.match(/\/d\/([a-zA-Z0-9-_]+)/);
-  return match?.[1] || value.trim();
 }

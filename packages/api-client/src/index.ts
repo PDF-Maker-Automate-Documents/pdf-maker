@@ -2,6 +2,7 @@ import type {
   CreateTemplateInput,
   GeneratePdfInput,
   LoginInput,
+  GoogleDocRef,
   PublicApiKey,
   PublicUser,
   PublicWebhook,
@@ -10,6 +11,22 @@ import type {
   Template,
   UpdateTemplateInput,
 } from "@pdf-maker/core";
+
+export interface GoogleStatus {
+  connected: boolean;
+  email: string | null;
+  oauthConfigured: boolean;
+  dwdConfigured: boolean;
+  mode: "oauth" | "dwd" | null;
+}
+
+export interface GooglePickerToken {
+  connected: boolean;
+  clientId: string | null;
+  apiKey: string | null;
+  appId: string | null;
+  token: string | null;
+}
 
 export class ApiError extends Error {
   constructor(
@@ -90,6 +107,20 @@ export function createApiClient(options: ApiClientOptions) {
       }>,
     logout: () => request("/v1/auth/logout", { method: "POST" }),
     me: () => request("/v1/auth/me") as Promise<{ user: PublicUser }>,
+    googleConnectUrl: (returnUrl: string) =>
+      `${baseUrl}/v1/google/connect?returnUrl=${encodeURIComponent(returnUrl)}`,
+    startGoogleConnect: (returnUrl: string) =>
+      request("/v1/google/connect", { method: "POST", body: JSON.stringify({ returnUrl }) }) as Promise<{
+        url: string;
+      }>,
+    googleStatus: () => request("/v1/google/status") as Promise<GoogleStatus>,
+    disconnectGoogle: () => request("/v1/google/disconnect", { method: "POST" }),
+    googlePickerToken: () =>
+      request("/v1/google/picker-token", { method: "POST" }) as Promise<GooglePickerToken>,
+    createGoogleDoc: (name?: string) =>
+      request("/v1/google/docs", { method: "POST", body: JSON.stringify({ name }) }) as Promise<{
+        doc: GoogleDocRef;
+      }>,
     listTemplates: (query = "limit=100&offset=0") =>
       request(`/v1/templates?${query}`) as Promise<{
         templates: Template[];

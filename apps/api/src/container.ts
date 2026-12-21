@@ -13,7 +13,11 @@ import {
 } from "@pdf-maker/core";
 import { createLocalAuth } from "@pdf-maker/auth-local";
 import { connectMongo, createMongoRepositories } from "@pdf-maker/db-mongo";
-import { createGoogleDocsProvider, UnconfiguredDocsProvider } from "@pdf-maker/docs-google";
+import {
+  createGoogleDocsRuntime,
+  UnconfiguredDocsProvider,
+  type GoogleDocsRuntime,
+} from "@pdf-maker/docs-google";
 import { createConsoleEmail } from "@pdf-maker/email-console";
 import { createSmtpEmail } from "@pdf-maker/email-smtp";
 import { createConvertApiRenderer } from "@pdf-maker/renderer-convertapi";
@@ -27,6 +31,7 @@ export interface AppContainer {
   config: AppConfig;
   auth: ReturnType<typeof createLocalAuth>;
   storage: StorageProvider;
+  google: GoogleDocsRuntime | null;
   services: {
     auth: AuthService;
     apiKeys: ApiKeyService;
@@ -34,6 +39,14 @@ export interface AppContainer {
     pdf: PdfService;
     webhooks: WebhookService;
   };
+}
+
+function oauthConfigured(config: AppConfig): boolean {
+  return Boolean(config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET);
+}
+
+function dwdConfigured(config: AppConfig): boolean {
+  return Boolean(config.GOOGLE_SERVICE_ACCOUNT_FILE && config.GOOGLE_IMPERSONATE_USER);
 }
 
 export function assertAdapterConfig(config: AppConfig): void {
@@ -49,21 +62,26 @@ export function assertAdapterConfig(config: AppConfig): void {
   if (config.DOCS_DRIVER !== "google" && config.DOCS_DRIVER !== "none") {
     throw new Error(`Unsupported DOCS_DRIVER: ${config.DOCS_DRIVER}`);
   }
+  if (dwdConfigured(config) && config.GOOGLE_SERVICE_ACCOUNT_FILE) {
+    try {
+      accessSync(config.GOOGLE_SERVICE_ACCOUNT_FILE, constants.R_OK);
+    } catch {
+      throw new Error(`GOOGLE_SERVICE_ACCOUNT_FILE is not readable: ${config.GOOGLE_SERVICE_ACCOUNT_FILE}`);
+    }
+  }
   if (config.NODE_ENV !== "production") return;
 
   if (config.PDF_RENDERER === "convertapi" && !config.CONVERTAPI_SECRET) {
     throw new Error("CONVERTAPI_SECRET is required in production when PDF_RENDERER=convertapi");
   }
   if (config.DOCS_DRIVER === "google") {
-    if (!config.GOOGLE_SERVICE_ACCOUNT_FILE) {
-      throw new Error("GOOGLE_SERVICE_ACCOUNT_FILE is required in production when DOCS_DRIVER=google");
-    }
-    try {
-      accessSync(config.GOOGLE_SERVICE_ACCOUNT_FILE, constants.R_OK);
-    } catch {
+    if (!oauthConfigured(config) && !dwdConfigured(config)) {
       throw new Error(
-        `GOOGLE_SERVICE_ACCOUNT_FILE is not readable: ${config.GOOGLE_SERVICE_ACCOUNT_FILE}`,
+        "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or GOOGLE_SERVICE_ACCOUNT_FILE plus GOOGLE_IMPERSONATE_USER, are required in production when DOCS_DRIVER=google",
       );
+    }
+    if (config.GOOGLE_SERVICE_ACCOUNT_FILE && !config.GOOGLE_IMPERSONATE_USER) {
+      throw new Error("GOOGLE_IMPERSONATE_USER is required when using a Google service account");
     }
   }
 }
@@ -105,19 +123,6 @@ function createRenderer(config: AppConfig): PdfRenderer {
   throw new Error(`Unsupported PDF_RENDERER: ${config.PDF_RENDERER}`);
 }
 
-function createDocs(config: AppConfig): DocsProvider {
-  if (config.DOCS_DRIVER === "none") {
-    return new UnconfiguredDocsProvider();
-  }
-  if (config.DOCS_DRIVER === "google") {
-    if (config.GOOGLE_SERVICE_ACCOUNT_FILE) {
-      return createGoogleDocsProvider({ serviceAccountFile: config.GOOGLE_SERVICE_ACCOUNT_FILE });
-    }
-    return new UnconfiguredDocsProvider();
-  }
-  throw new Error(`Unsupported DOCS_DRIVER: ${config.DOCS_DRIVER}`);
-}
-
 export async function createContainer(config: AppConfig): Promise<AppContainer> {
   if (config.DATABASE_DRIVER !== "mongo") {
     throw new Error(`Unsupported DATABASE_DRIVER: ${config.DATABASE_DRIVER}`);
@@ -128,13 +133,29 @@ export async function createContainer(config: AppConfig): Promise<AppContainer> 
   const auth = createLocalAuth({ jwtSecret: config.JWT_SECRET, expiresIn: config.JWT_EXPIRES_IN });
   const storage = createStorage(config);
   const email = createEmail(config);
-  const templates = new TemplateService(repos.templates);
+  const google =
+    config.DOCS_DRIVER === "google"
+      ? createGoogleDocsRuntime({
+          clientId: config.GOOGLE_CLIENT_ID,
+          clientSecret: config.GOOGLE_CLIENT_SECRET,
+          redirectUri: config.GOOGLE_REDIRECT_URI || `${config.PUBLIC_BASE_URL}/v1/google/callback`,
+          apiKey: config.GOOGLE_API_KEY,
+          tokenSecret: config.GOOGLE_TOKEN_SECRET || config.JWT_SECRET,
+          stateSecret: config.JWT_SECRET,
+          webOrigin: config.WEB_ORIGIN,
+          users: repos.users,
+          serviceAccountFile: config.GOOGLE_SERVICE_ACCOUNT_FILE,
+          impersonateUser: config.GOOGLE_IMPERSONATE_USER,
+        })
+      : null;
+  const docs: DocsProvider = google ?? new UnconfiguredDocsProvider();
+  const templates = new TemplateService(repos.templates, docs);
   const webhooks = new WebhookService(repos.users, webhookSigner, webhookTransport);
   const pdf = new PdfService(
     templates,
     repos.runs,
     createRenderer(config),
-    createDocs(config),
+    docs,
     storage,
     createHtmlRenderPipeline(),
     {
@@ -146,6 +167,7 @@ export async function createContainer(config: AppConfig): Promise<AppContainer> 
     config,
     auth,
     storage,
+    google,
     services: {
       auth: new AuthService(repos.users, auth, email, { allowDemoUser: config.ALLOW_DEMO_USER }),
       apiKeys: new ApiKeyService(repos.apiKeys, auth),

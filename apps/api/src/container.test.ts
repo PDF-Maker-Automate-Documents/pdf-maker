@@ -50,7 +50,21 @@ describe("adapter config", () => {
           DOCS_DRIVER: "google",
         }),
       ),
-    ).toThrow(/GOOGLE_SERVICE_ACCOUNT_FILE/);
+    ).toThrow(/GOOGLE_CLIENT_ID/);
+  });
+
+  it("allows production Google Docs when OAuth client credentials are set", () => {
+    expect(() =>
+      assertAdapterConfig(
+        baseConfig({
+          NODE_ENV: "production",
+          CONVERTAPI_SECRET: "secret",
+          DOCS_DRIVER: "google",
+          GOOGLE_CLIENT_ID: "client-id",
+          GOOGLE_CLIENT_SECRET: "client-secret",
+        }),
+      ),
+    ).not.toThrow();
   });
 
   it("allows HTML-only production when docs driver is none", () => {

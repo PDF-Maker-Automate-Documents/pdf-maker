@@ -1,4 +1,4 @@
-import type { ApiKey, ListPage, Run, Template, User } from "../types.js";
+import type { ApiKey, GoogleConnection, ListPage, Run, Template, User } from "../types.js";
 
 export interface UserRepository {
   create(input: { email: string; passwordHash: string; name: string }): Promise<User>;
@@ -10,6 +10,7 @@ export interface UserRepository {
     userId: string,
     webhook: { url: string; secret: string } | null,
   ): Promise<User | null>;
+  updateGoogle(userId: string, google: GoogleConnection | null): Promise<User | null>;
 }
 
 export interface ApiKeyRepository {

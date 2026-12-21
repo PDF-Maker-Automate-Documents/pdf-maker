@@ -7,6 +7,13 @@ export interface Principal {
   email: string;
 }
 
+export interface GoogleConnection {
+  id: string;
+  email: string;
+  refreshTokenEnc: string;
+  updatedAt: Date;
+}
+
 export interface User {
   id: string;
   email: string;
@@ -14,6 +21,7 @@ export interface User {
   name: string;
   webhookUrl?: string | null;
   webhookSecret?: string | null;
+  google?: GoogleConnection | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -30,10 +38,16 @@ export interface PublicWebhook {
 
 export const DEMO_USER_EMAIL = "demo@example.com";
 
+export interface PublicGoogleStatus {
+  connected: boolean;
+  email: string | null;
+}
+
 export interface PublicUser {
   id: string;
   email: string;
   name: string;
+  google: PublicGoogleStatus;
 }
 
 export interface ApiKey {
@@ -80,7 +94,15 @@ export interface HtmlTemplateContent {
 
 export interface GdocTemplateContent {
   googleDocId: string;
+  name?: string;
+  url?: string;
   sampleData: Record<string, unknown>;
+}
+
+export interface GoogleDocRef {
+  id: string;
+  name: string;
+  url: string;
 }
 
 export interface Template {

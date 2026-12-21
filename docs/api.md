@@ -14,6 +14,16 @@ Authenticate dashboard requests with the `pm_session` cookie or `Authorization: 
 - `POST /v1/auth/logout`
 - `GET /v1/auth/me`
 
+## Google
+
+- `GET /v1/google/connect?returnUrl=` — redirect to Google OAuth. The browser must send the session cookie.
+- `POST /v1/google/connect` `{ returnUrl }` — returns the Google OAuth URL for the dashboard.
+- `GET /v1/google/callback` — stores the encrypted refresh token and redirects back to the dashboard.
+- `GET /v1/google/status` — `{ connected, email, oauthConfigured, dwdConfigured, mode }`
+- `POST /v1/google/disconnect`
+- `POST /v1/google/picker-token` — returns a short-lived access token plus Picker client id and API key. The refresh token is never returned.
+- `POST /v1/google/docs` `{ name }` — creates a Google Doc in the connected Drive.
+
 ## API keys
 
 - `GET /v1/api-keys`
@@ -42,6 +52,8 @@ Create a Google Doc template:
 ```json
 { "type": "gdoc", "name": "Offer letter", "gdoc": { "googleDocId": "DOC_ID", "sampleData": {} } }
 ```
+
+`googleDocId` may be omitted. The dashboard can then create or pick a Doc. Generation requires a Doc ID and a Google connection for the template owner.
 
 ## PDF
 

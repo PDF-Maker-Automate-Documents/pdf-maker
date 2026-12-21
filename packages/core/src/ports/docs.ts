@@ -1,4 +1,8 @@
+import type { GoogleDocRef } from "../types.js";
+
 export interface DocsProvider {
-  renderDoc(docId: string, data: Record<string, unknown>): Promise<Buffer>;
-  listPlaceholders(docId: string): Promise<string[]>;
+  renderDoc(userId: string, docId: string, data: Record<string, unknown>): Promise<Buffer>;
+  listPlaceholders(userId: string, docId: string): Promise<string[]>;
+  getDoc(userId: string, docId: string): Promise<GoogleDocRef>;
+  createDoc(userId: string, name: string): Promise<GoogleDocRef>;
 }

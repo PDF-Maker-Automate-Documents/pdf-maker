@@ -28,7 +28,9 @@ export const htmlContentSchema = z.object({
 });
 
 export const gdocContentSchema = z.object({
-  googleDocId: z.string().min(1),
+  googleDocId: z.string().default(""),
+  name: z.string().optional(),
+  url: z.string().optional(),
   sampleData: z.record(z.unknown()).default({}),
 });
 
@@ -56,7 +58,15 @@ export const createHtmlTemplateSchema = z.object({
 export const createGdocTemplateSchema = z.object({
   type: z.literal("gdoc"),
   name: z.string().min(1).max(120),
-  gdoc: gdocContentSchema,
+  gdoc: gdocContentSchema.optional(),
+});
+
+export const createGoogleDocSchema = z.object({
+  name: z.string().min(1).max(120).optional(),
+});
+
+export const googleConnectQuerySchema = z.object({
+  returnUrl: z.string().url().optional(),
 });
 
 export const createTemplateSchema = z.discriminatedUnion("type", [
@@ -102,3 +112,5 @@ export type UpdateTemplateInput = z.infer<typeof updateTemplateSchema>;
 export type GeneratePdfInput = z.infer<typeof generatePdfSchema>;
 export type ListQuery = z.infer<typeof listQuerySchema>;
 export type WebhookInput = z.infer<typeof webhookSchema>;
+export type CreateGoogleDocInput = z.infer<typeof createGoogleDocSchema>;
+export type GoogleConnectQuery = z.infer<typeof googleConnectQuerySchema>;

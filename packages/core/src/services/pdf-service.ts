@@ -154,7 +154,7 @@ export class PdfService {
       if (!template.gdoc?.googleDocId) {
         throw new ValidationError("Google Doc ID is missing");
       }
-      return this.docs.listPlaceholders(template.gdoc.googleDocId);
+      return this.docs.listPlaceholders(userId, template.gdoc.googleDocId);
     }
     if (!template.html) {
       return [];
@@ -247,7 +247,7 @@ export class PdfService {
       if (!template.gdoc?.googleDocId) {
         throw new ValidationError("Google Doc ID is missing");
       }
-      return this.docs.renderDoc(template.gdoc.googleDocId, data ?? template.gdoc.sampleData);
+      return this.docs.renderDoc(userId, template.gdoc.googleDocId, data ?? template.gdoc.sampleData);
     }
 
     if (!template.html) {

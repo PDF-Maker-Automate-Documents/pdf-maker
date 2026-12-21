@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, History, KeyRound, LayoutDashboard, LogOut, SquarePlus } from "lucide-react";
+import { ArrowLeft, History, KeyRound, LayoutDashboard, LogOut, Settings, SquarePlus } from "lucide-react";
 import { Tooltip } from "@/components/Tooltip";
 import { api, setToken } from "@/lib/api";
 import { useOutsideClick } from "@/lib/useOutsideClick";
@@ -13,6 +13,7 @@ const navItems = [
   { to: "/", label: "Templates", icon: LayoutDashboard },
   { to: "/api-keys", label: "API keys", icon: KeyRound },
   { to: "/runs", label: "Runs", icon: History },
+  { to: "/settings", label: "Settings", icon: Settings },
 ];
 
 const isMobile = () => window.innerWidth < 768;

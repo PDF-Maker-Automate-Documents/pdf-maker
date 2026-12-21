@@ -214,7 +214,7 @@ Put placeholders in the doc as `{{customer_name}}` or `{customer_name}`. Nested 
 
 Only scalar values are replaced. Arrays and images are not supported on this Google Docs path. Use an HTML template when you need line-item loops, conditionals, or image placeholders.
 
-Share the source doc with the Google service account email. The API copies the doc, replaces placeholders, exports PDF, then deletes the copy.
+Connect Google in Settings, or configure domain-wide delegation. The API copies the doc as that user, replaces placeholders, exports PDF, then deletes the copy. The temporary copy uses that user's Drive quota.
 
 Example payload:
 

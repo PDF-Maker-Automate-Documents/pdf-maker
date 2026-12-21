@@ -2,6 +2,7 @@ import mongoose, { Schema } from "mongoose";
 import type {
   ApiKey,
   ApiKeyRepository,
+  GoogleConnection,
   ListPage,
   Run,
   RunRepository,
@@ -18,6 +19,7 @@ const userSchema = new Schema(
     name: { type: String, required: true },
     webhookUrl: { type: String, default: null },
     webhookSecret: { type: String, default: null },
+    google: { type: Schema.Types.Mixed, default: null },
   },
   { timestamps: true },
 );
@@ -79,8 +81,21 @@ function toUser(doc: Doc): User {
     name: doc.name,
     webhookUrl: doc.webhookUrl ?? null,
     webhookSecret: doc.webhookSecret ?? null,
+    google: toGoogle(doc.google),
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
+  };
+}
+
+function toGoogle(value: unknown): GoogleConnection | null {
+  if (!value || typeof value !== "object") return null;
+  const google = value as Record<string, unknown>;
+  if (typeof google.refreshTokenEnc !== "string" || !google.refreshTokenEnc) return null;
+  return {
+    id: String(google.id || ""),
+    email: String(google.email || ""),
+    refreshTokenEnc: google.refreshTokenEnc,
+    updatedAt: google.updatedAt instanceof Date ? google.updatedAt : new Date(String(google.updatedAt || Date.now())),
   };
 }
 
@@ -173,6 +188,12 @@ export class MongoUserRepository implements UserRepository {
         : { webhookUrl: null, webhookSecret: null },
       { new: true },
     ).lean()) as Doc | null;
+    return doc ? toUser(doc) : null;
+  }
+
+  async updateGoogle(userId: string, google: GoogleConnection | null): Promise<User | null> {
+    if (!mongoose.isValidObjectId(userId)) return null;
+    const doc = (await this.Model.findByIdAndUpdate(userId, { google }, { new: true }).lean()) as Doc | null;
     return doc ? toUser(doc) : null;
   }
 }

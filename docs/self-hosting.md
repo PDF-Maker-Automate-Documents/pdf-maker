@@ -4,7 +4,7 @@
 
 ```bash
 cp .env.example .env
-# set JWT_SECRET; add CONVERTAPI_SECRET and/or GOOGLE_SERVICE_ACCOUNT_FILE for the PDF types you need
+# set JWT_SECRET; add CONVERTAPI_SECRET and/or Google OAuth credentials for the PDF types you need
 pnpm install
 pnpm setup
 docker compose up -d mongo
@@ -16,7 +16,7 @@ pnpm dev
 - API: http://localhost:4000
 - Docs: http://localhost:4000/docs
 
-`JWT_SECRET` is required. Generate one with `openssl rand -hex 32`. HTML PDF generation needs `CONVERTAPI_SECRET`. Google Docs PDF generation needs `GOOGLE_SERVICE_ACCOUNT_FILE`. S3 and SMTP are optional.
+`JWT_SECRET` is required. Generate one with `openssl rand -hex 32`. HTML PDF generation needs `CONVERTAPI_SECRET`. Google Docs PDF generation needs Google OAuth (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) or Workspace domain-wide delegation. S3 and SMTP are optional.
 
 Demo user after seed: `demo@example.com` / `password123`. That account is for local use only.
 
@@ -33,10 +33,19 @@ The web image is built with `VITE_API_URL=http://localhost:4000`. A public deplo
 
 ## Google Docs
 
-1. Create a Google Cloud project and enable the [Google Docs API](https://console.cloud.google.com/apis/library/docs.googleapis.com) and [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com).
-2. Create a service account and download a JSON key. Official guide: [Create and delete service account keys](https://cloud.google.com/iam/docs/keys-create-delete).
-3. Save the JSON outside git and set `GOOGLE_SERVICE_ACCOUNT_FILE` to that path.
-4. Share each source doc with the service account email (`client_email` in the JSON).
+1. Create a Google Cloud project and enable the [Google Docs API](https://console.cloud.google.com/apis/library/docs.googleapis.com), [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com), and [Google Picker API](https://console.cloud.google.com/apis/library/picker.googleapis.com).
+2. Configure the OAuth consent screen. Add scopes for Google Docs and Drive file access.
+3. Create a Web application OAuth client. Add authorized redirect URI `${PUBLIC_BASE_URL}/v1/google/callback` and authorized JavaScript origin `${WEB_ORIGIN}`.
+4. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_API_KEY`. Optionally set `GOOGLE_TOKEN_SECRET`; otherwise the API encrypts refresh tokens with `JWT_SECRET`.
+5. In the dashboard, open Settings and connect Google. Template copies are created in that user's Drive.
+
+Optional Workspace domain-wide delegation:
+
+1. Create a service account and enable domain-wide delegation.
+2. In the Workspace Admin console, authorize the service account client ID for `https://www.googleapis.com/auth/documents` and `https://www.googleapis.com/auth/drive.file`.
+3. Set `GOOGLE_SERVICE_ACCOUNT_FILE` and `GOOGLE_IMPERSONATE_USER`. Copies land in that Workspace user's Drive.
+
+A service account without impersonation cannot own Drive copies. Do not share Docs with a bare service account and expect the copy path to work.
 
 The JSON file must be readable by the API process. Inside Docker, that means mounting it into the API container.
 
@@ -82,7 +91,7 @@ If you switch to S3, persist the bucket instead of local `DATA_DIR`.
 
 ### Mount the Google service-account file
 
-Compose does not mount the JSON by default. Add a bind mount on the `api` service and point the env var at the in-container path:
+Domain-wide delegation needs the service-account JSON inside the API container. Compose does not mount it by default. Add a bind mount on the `api` service and point the env vars at the in-container path:
 
 ```yaml
 api:
@@ -91,9 +100,10 @@ api:
     - ./secrets/google-service-account.json:/run/secrets/google-service-account.json:ro
   environment:
     GOOGLE_SERVICE_ACCOUNT_FILE: /run/secrets/google-service-account.json
+    GOOGLE_IMPERSONATE_USER: templates@example.com
 ```
 
-Keep `./secrets/` out of git.
+Keep `./secrets/` out of git. User OAuth does not need this mount.
 
 ### Backups
 
@@ -117,6 +127,6 @@ On a public server:
 2. After that first account exists, `POST /v1/auth/register` returns 403 and the dashboard hides the Register link.
 3. Set `ALLOW_DEMO_USER=false`. Production defaults this to false when the variable is unset.
 4. Do not seed `demo@example.com` / `password123`. If that account already exists, run `pnpm --filter @pdf-maker/api seed` with `ALLOW_DEMO_USER=false` to remove it.
-5. In production the API also refuses to start without `CONVERTAPI_SECRET`. Set `GOOGLE_SERVICE_ACCOUNT_FILE`, or set `DOCS_DRIVER=none` for HTML-only hosting.
+5. In production the API also refuses to start without `CONVERTAPI_SECRET`. Set Google OAuth credentials or domain-wide delegation, or set `DOCS_DRIVER=none` for HTML-only hosting.
 
 Existing users can still sign in after signup is closed.

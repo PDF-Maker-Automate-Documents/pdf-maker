@@ -46,6 +46,12 @@ const envSchema = z.object({
   CONVERTAPI_SECRET: z.string().optional(),
   DOCS_DRIVER: z.enum(["google", "none"]).default("google"),
   GOOGLE_SERVICE_ACCOUNT_FILE: z.string().optional(),
+  GOOGLE_IMPERSONATE_USER: z.string().optional(),
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  GOOGLE_REDIRECT_URI: z.string().optional(),
+  GOOGLE_API_KEY: z.string().optional(),
+  GOOGLE_TOKEN_SECRET: z.string().optional(),
 });
 
 export type AppConfig = z.infer<typeof envSchema>;

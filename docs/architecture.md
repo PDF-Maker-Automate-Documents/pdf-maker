@@ -19,7 +19,7 @@ flowchart LR
 ## Template types
 
 - `html` — Nunjucks body/header/footer/CSS rendered by the template engine, then ConvertAPI.
-- `gdoc` — copy a Google Doc, replace `{{key}}` and `{key}` placeholders, export PDF, delete the copy.
+- `gdoc` — copy a Google Doc as the template owner (OAuth) or as a delegated Workspace user, replace `{{key}}` and `{key}` placeholders, export PDF, delete the copy.
 
 ## PDF generation
 

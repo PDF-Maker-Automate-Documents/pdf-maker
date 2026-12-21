@@ -12,9 +12,11 @@ import {
   NotFoundError,
   ValidationError,
   createApiKeySchema,
+  createGoogleDocSchema,
   createTemplateSchema,
   fileKeyOwnedByUser,
   generatePdfSchema,
+  googleConnectQuerySchema,
   listQuerySchema,
   loginSchema,
   previewDraftSchema,
@@ -150,6 +152,118 @@ export function createApp(container: AppContainer) {
     asyncHandler(async (req: AuthedRequest, res) => {
       const user = await container.services.auth.me(req.principal!);
       res.json({ success: true, user });
+    }),
+  );
+
+  app.get(
+    "/v1/google/connect",
+    auth,
+    asyncHandler(async (req: AuthedRequest, res) => {
+      if (!container.google) throw new ValidationError("Google Docs is not configured");
+      const query = parseQuery(googleConnectQuerySchema, req.query);
+      const returnUrl = query.returnUrl || `${container.config.WEB_ORIGIN}/settings`;
+      try {
+        res.redirect(container.google.connectUrl(req.principal!.userId, returnUrl));
+      } catch (error) {
+        throw new ValidationError(error instanceof Error ? error.message : "Could not start Google OAuth");
+      }
+    }),
+  );
+
+  app.post(
+    "/v1/google/connect",
+    auth,
+    asyncHandler(async (req: AuthedRequest, res) => {
+      if (!container.google) throw new ValidationError("Google Docs is not configured");
+      const query = parseQuery(googleConnectQuerySchema, {
+        returnUrl: typeof req.body?.returnUrl === "string" ? req.body.returnUrl : undefined,
+      });
+      const returnUrl = query.returnUrl || `${container.config.WEB_ORIGIN}/settings`;
+      try {
+        res.json({ success: true, url: container.google.connectUrl(req.principal!.userId, returnUrl) });
+      } catch (error) {
+        throw new ValidationError(error instanceof Error ? error.message : "Could not start Google OAuth");
+      }
+    }),
+  );
+
+  app.get(
+    "/v1/google/callback",
+    asyncHandler(async (req, res) => {
+      if (!container.google) throw new ValidationError("Google Docs is not configured");
+      const code = typeof req.query.code === "string" ? req.query.code : "";
+      const state = typeof req.query.state === "string" ? req.query.state : "";
+      const fallback = `${container.config.WEB_ORIGIN}/settings`;
+      if (!code || !state) {
+        res.redirect(`${fallback}?google=error`);
+        return;
+      }
+      try {
+        const result = await container.google.handleCallback(code, state);
+        const url = new URL(result.returnUrl);
+        url.searchParams.set("google", "connected");
+        res.redirect(url.toString());
+      } catch {
+        res.redirect(`${fallback}?google=error`);
+      }
+    }),
+  );
+
+  app.get(
+    "/v1/google/status",
+    auth,
+    asyncHandler(async (req: AuthedRequest, res) => {
+      if (!container.google) {
+        res.json({
+          success: true,
+          connected: false,
+          email: null,
+          oauthConfigured: false,
+          dwdConfigured: false,
+          mode: null,
+        });
+        return;
+      }
+      const status = await container.google.status(req.principal!.userId);
+      res.json({ success: true, ...status });
+    }),
+  );
+
+  app.post(
+    "/v1/google/disconnect",
+    auth,
+    asyncHandler(async (req: AuthedRequest, res) => {
+      if (!container.google) throw new ValidationError("Google Docs is not configured");
+      await container.google.disconnect(req.principal!.userId);
+      res.json({ success: true });
+    }),
+  );
+
+  app.post(
+    "/v1/google/picker-token",
+    auth,
+    asyncHandler(async (req: AuthedRequest, res) => {
+      if (!container.google) throw new ValidationError("Google Docs is not configured");
+      const credentials = await container.google.pickerCredentials(req.principal!.userId);
+      res.json({ success: true, ...credentials });
+    }),
+  );
+
+  app.post(
+    "/v1/google/docs",
+    auth,
+    asyncHandler(async (req: AuthedRequest, res) => {
+      if (!container.google) throw new ValidationError("Google Docs is not configured");
+      const body = parseBody(createGoogleDocSchema, req.body ?? {});
+      try {
+        const doc = await container.google.createDoc(
+          req.principal!.userId,
+          body.name || `New Template ${new Date().toISOString()}`,
+        );
+        res.status(201).json({ success: true, doc });
+      } catch (error) {
+        throw new ValidationError(error instanceof Error ? error.message : "Could not create Google Doc");
+      }
     }),
   );
 

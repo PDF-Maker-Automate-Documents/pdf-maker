@@ -1,6 +1,6 @@
 import { createDefaultHtmlContent } from "../default-html.js";
 import { NotFoundError, ValidationError } from "../errors.js";
-import type { TemplateRepository } from "../ports/index.js";
+import type { DocsProvider, TemplateRepository } from "../ports/index.js";
 import type { CreateTemplateInput, ListQuery, UpdateTemplateInput } from "../schemas.js";
 import {
   DEFAULT_PAGE_SETTINGS,
@@ -11,8 +11,13 @@ import {
 
 const EMPTY_HTML: HtmlTemplateContent = createDefaultHtmlContent();
 
+const EMPTY_GDOC: GdocTemplateContent = { googleDocId: "", sampleData: {} };
+
 export class TemplateService {
-  constructor(private readonly templates: TemplateRepository) {}
+  constructor(
+    private readonly templates: TemplateRepository,
+    private readonly docs?: DocsProvider,
+  ) {}
 
   async create(userId: string, input: CreateTemplateInput): Promise<Template> {
     if (input.type === "html") {
@@ -24,11 +29,12 @@ export class TemplateService {
       });
     }
 
+    const gdoc = await this.resolveGdoc(userId, { ...EMPTY_GDOC, ...input.gdoc });
     return this.templates.create({
       userId,
       type: "gdoc",
       name: input.name,
-      gdoc: input.gdoc,
+      gdoc,
     });
   }
 
@@ -72,7 +78,7 @@ export class TemplateService {
       };
     }
     if (patch.gdoc && current.gdoc) {
-      next.gdoc = { ...current.gdoc, ...patch.gdoc } as GdocTemplateContent;
+      next.gdoc = await this.resolveGdoc(userId, { ...current.gdoc, ...patch.gdoc });
     }
 
     const updated = await this.templates.update(id, userId, next);
@@ -87,5 +93,27 @@ export class TemplateService {
     if (!deleted) {
       throw new NotFoundError("Template not found");
     }
+  }
+
+  private async resolveGdoc(userId: string, gdoc: GdocTemplateContent): Promise<GdocTemplateContent> {
+    const googleDocId = gdoc.googleDocId?.trim() || "";
+    if (!googleDocId) {
+      return { googleDocId: "", name: gdoc.name, url: gdoc.url, sampleData: gdoc.sampleData ?? {} };
+    }
+    if (!this.docs) {
+      return {
+        googleDocId,
+        name: gdoc.name,
+        url: gdoc.url || `https://docs.google.com/document/d/${googleDocId}/edit`,
+        sampleData: gdoc.sampleData ?? {},
+      };
+    }
+    const doc = await this.docs.getDoc(userId, googleDocId);
+    return {
+      googleDocId: doc.id,
+      name: doc.name,
+      url: doc.url,
+      sampleData: gdoc.sampleData ?? {},
+    };
   }
 }

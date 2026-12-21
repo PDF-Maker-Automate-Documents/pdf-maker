@@ -8,7 +8,15 @@ export interface AuthServiceOptions {
 }
 
 function toPublicUser(user: User): PublicUser {
-  return { id: user.id, email: user.email, name: user.name };
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    google: {
+      connected: Boolean(user.google?.refreshTokenEnc),
+      email: user.google?.email ?? null,
+    },
+  };
 }
 
 export class AuthService {

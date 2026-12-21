@@ -2,6 +2,7 @@ import { OpenAPIRegistry, OpenApiGeneratorV3, extendZodWithOpenApi } from "@aste
 import { z } from "zod";
 import {
   createApiKeySchema,
+  createGoogleDocSchema,
   createTemplateSchema,
   generatePdfSchema,
   listQuerySchema,
@@ -70,6 +71,42 @@ export function buildOpenApiDocument() {
     path: "/v1/auth/me",
     security: secured,
     responses: { 200: { description: "Current user" }, 401: { description: "Unauthorized" } },
+  });
+  registry.registerPath({
+    method: "get",
+    path: "/v1/google/connect",
+    security: secured,
+    responses: { 302: { description: "Redirect to Google OAuth" } },
+  });
+  registry.registerPath({
+    method: "get",
+    path: "/v1/google/callback",
+    responses: { 302: { description: "OAuth callback" } },
+  });
+  registry.registerPath({
+    method: "get",
+    path: "/v1/google/status",
+    security: secured,
+    responses: { 200: { description: "Google connection status" } },
+  });
+  registry.registerPath({
+    method: "post",
+    path: "/v1/google/disconnect",
+    security: secured,
+    responses: { 200: { description: "Google disconnected" } },
+  });
+  registry.registerPath({
+    method: "post",
+    path: "/v1/google/picker-token",
+    security: secured,
+    responses: { 200: { description: "Drive Picker credentials" } },
+  });
+  registry.registerPath({
+    method: "post",
+    path: "/v1/google/docs",
+    security: secured,
+    request: { body: { content: { "application/json": { schema: createGoogleDocSchema } } } },
+    responses: { 201: { description: "Google Doc created" } },
   });
   registry.registerPath({
     method: "get",

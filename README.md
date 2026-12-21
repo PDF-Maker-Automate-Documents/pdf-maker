@@ -27,7 +27,7 @@ This repo is a TypeScript monorepo:
 ## Features
 
 - **HTML / WYSIWYG templates:** Design in a visual editor with Nunjucks placeholders, loops, conditionals, headers, and footers.
-- **Google Docs templates:** Keep using Docs. Share the file with a service account, then fill `{{placeholders}}` from JSON.
+- **Google Docs templates:** Connect Google, then create or pick a Doc in that Drive. PDF Maker copies the Doc as the connected user, fills `{{placeholders}}`, and exports a PDF.
 - **REST API:** Create templates, preview HTML, and generate PDFs with an API key. Output can be a URL, base64, or binary.
 - **QR codes, barcodes, and charts:** Built-in Nunjucks filters render those elements into the PDF.
 - **Self-hosted, open-source:** Run the stack yourself and swap storage, email, or other adapters as needed.
@@ -40,7 +40,7 @@ This repo is a TypeScript monorepo:
 | License | MIT | Commercial SaaS |
 | Templates | HTML / WYSIWYG and Google Docs | Same, plus no-code automations |
 | Integrations | HTTP API | Airtable, Notion, Google Sheets, Zapier, Make, and more |
-| You manage | MongoDB, secrets, ConvertAPI, Google credentials, backups | Account, templates, and API keys |
+| You manage | MongoDB, secrets, ConvertAPI, Google OAuth or Workspace delegation, backups | Account, templates, and API keys |
 
 Use this repository when you want to self-host. Use the hosted product when you want managed infrastructure and the no-code integrations.
 
@@ -68,15 +68,17 @@ openssl rand -hex 32
 | Goal | What to set |
 | --- | --- |
 | HTML templates to PDF | `CONVERTAPI_SECRET` from [ConvertAPI](https://www.convertapi.com/). Preview works without it. `POST /v1/pdf` for HTML templates does not. |
-| Google Docs templates to PDF | A Google service-account JSON file. See below. |
+| Google Docs templates to PDF | A Google OAuth client, or Workspace domain-wide delegation. See below. |
 
 Google Docs setup:
 
-1. Create a Google Cloud project and enable the [Google Docs API](https://console.cloud.google.com/apis/library/docs.googleapis.com) and [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com).
-2. Create a service account.
-3. Download a JSON key. Follow Google's guide: [Create and delete service account keys](https://cloud.google.com/iam/docs/keys-create-delete).
-4. Save the file outside git and set `GOOGLE_SERVICE_ACCOUNT_FILE` to that path.
-5. Share each source Google Doc with the service account email (`client_email` in the JSON).
+1. Create a Google Cloud project and enable the [Google Docs API](https://console.cloud.google.com/apis/library/docs.googleapis.com), [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com), and [Google Picker API](https://console.cloud.google.com/apis/library/picker.googleapis.com).
+2. Configure the OAuth consent screen and create a **Web application** OAuth client.
+3. Add the authorized redirect URI `http://localhost:4000/v1/google/callback` (or `${PUBLIC_BASE_URL}/v1/google/callback` in production).
+4. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_API_KEY` (Picker browser key).
+5. Sign in to the dashboard, open **Settings**, and connect Google. Copies then land in that user's Drive and use that quota.
+
+Optional Workspace domain-wide delegation: enable delegation on a service account, authorize its client ID for the Docs and Drive scopes, set `GOOGLE_SERVICE_ACCOUNT_FILE` and `GOOGLE_IMPERSONATE_USER`. Copies then land in that Workspace user's Drive.
 
 ### Optional
 

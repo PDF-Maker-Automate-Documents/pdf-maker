@@ -67,6 +67,7 @@ async function createTestContainer(options: {
     },
     auth,
     storage,
+    google: null,
     services: {
       auth: new AuthService(repos.users, auth, createConsoleEmail(), {
         allowDemoUser: options.allowDemoUser ?? true,

@@ -11,7 +11,7 @@ Swap infrastructure by changing env vars and, if needed, registering a new packa
 | HTML to PDF | `PDF_RENDERER` | `convertapi` |
 | Google Docs | `DOCS_DRIVER` | `google`, `none` |
 
-The API reads `PDF_RENDERER` and `DOCS_DRIVER` at startup. In production it refuses to start when `PDF_RENDERER=convertapi` has no `CONVERTAPI_SECRET`, or when `DOCS_DRIVER=google` has no readable `GOOGLE_SERVICE_ACCOUNT_FILE`. Use `DOCS_DRIVER=none` for an HTML-only production instance.
+The API reads `PDF_RENDERER` and `DOCS_DRIVER` at startup. In production it refuses to start when `PDF_RENDERER=convertapi` has no `CONVERTAPI_SECRET`, or when `DOCS_DRIVER=google` has neither OAuth client credentials (`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`) nor domain-wide delegation (`GOOGLE_SERVICE_ACCOUNT_FILE` plus `GOOGLE_IMPERSONATE_USER`). Use `DOCS_DRIVER=none` for an HTML-only production instance.
 
 ## Add your own storage, auth, or email provider
 

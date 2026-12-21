@@ -11,6 +11,7 @@ import { HtmlEditorPage } from "./pages/HtmlEditorPage";
 import { GdocEditorPage } from "./pages/GdocEditorPage";
 import { ApiKeysPage } from "./pages/ApiKeysPage";
 import { RunsPage } from "./pages/RunsPage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { PageSpinner } from "./components/Spinner";
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -44,6 +45,7 @@ export default function App() {
         <Route path="templates/new" element={<NewTemplatePage />} />
         <Route path="api-keys" element={<ApiKeysPage />} />
         <Route path="runs" element={<RunsPage />} />
+        <Route path="settings" element={<SettingsPage />} />
       </Route>
       <Route
         path="/templates/:id/html"

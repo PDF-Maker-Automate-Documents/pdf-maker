@@ -14,6 +14,7 @@ const crumbsByPath: Record<string, Crumb[]> = {
   ],
   "/api-keys": [{ to: "/api-keys", label: "API keys" }],
   "/runs": [{ to: "/runs", label: "Runs" }],
+  "/settings": [{ to: "/settings", label: "Settings" }],
 };
 
 const DEFAULT_DOCS_URL =

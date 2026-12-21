@@ -8,5 +8,5 @@ Pages:
 - `/` templates
 - `/templates/:id/html` WYSIWYG editor (Body/CSS/Header/Footer, gallery on create)
 - `/templates/new` create flow with Blank start vs Template gallery for HTML templates
-- `/templates/:id/gdoc` Google Doc template
-- `/templates/new`, `/api-keys`, `/runs`
+- `/templates/:id/gdoc` Google Doc editor (Drive iframe, picker, fields, preview)
+- `/templates/new`, `/api-keys`, `/runs`, `/settings`
