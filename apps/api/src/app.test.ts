@@ -181,6 +181,69 @@ describe("api", () => {
     expect(viaKey.body.templates).toHaveLength(1);
     expect(viaKey.body.total).toBe(1);
 
+    const searched = await request(app)
+      .get(`/v1/templates?q=${encodeURIComponent("Hello")}&limit=1&offset=0`)
+      .set("Authorization", `Bearer ${token}`);
+    expect(searched.status).toBe(200);
+    expect(searched.body.total).toBe(1);
+    expect(searched.body.templates).toHaveLength(1);
+    expect(searched.body.templates[0].id).toBe(templateId);
+
+    const searchedById = await request(app)
+      .get(`/v1/templates?q=${encodeURIComponent(templateId)}&limit=10&offset=0`)
+      .set("Authorization", `Bearer ${token}`);
+    expect(searchedById.status).toBe(200);
+    expect(searchedById.body.templates.some((item: { id: string }) => item.id === templateId)).toBe(true);
+
+    const missed = await request(app)
+      .get("/v1/templates?q=does-not-exist&limit=10&offset=0")
+      .set("Authorization", `Bearer ${token}`);
+    expect(missed.status).toBe(200);
+    expect(missed.body.total).toBe(0);
+    expect(missed.body.templates).toHaveLength(0);
+
+    const otherTemplate = await request(app)
+      .post("/v1/templates")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ type: "html", name: "Other" });
+    expect(otherTemplate.status).toBe(201);
+    const otherTemplateId = otherTemplate.body.template.id as string;
+
+    const otherPdf = await request(app)
+      .post("/v1/pdf")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ templateId: otherTemplateId, output: "url" });
+    expect(otherPdf.status).toBe(200);
+
+    const filteredByTemplate = await request(app)
+      .get(`/v1/runs?templateId=${templateId}`)
+      .set("Authorization", `Bearer ${token}`);
+    expect(filteredByTemplate.status).toBe(200);
+    expect(filteredByTemplate.body.total).toBe(1);
+    expect(filteredByTemplate.body.runs).toHaveLength(1);
+    expect(filteredByTemplate.body.runs[0].templateId).toBe(templateId);
+
+    const filteredByStatus = await request(app)
+      .get("/v1/runs?status=success")
+      .set("Authorization", `Bearer ${token}`);
+    expect(filteredByStatus.status).toBe(200);
+    expect(filteredByStatus.body.total).toBeGreaterThanOrEqual(2);
+    expect(filteredByStatus.body.runs.every((item: { status: string }) => item.status === "success")).toBe(true);
+
+    const filteredFailed = await request(app)
+      .get("/v1/runs?status=failed")
+      .set("Authorization", `Bearer ${token}`);
+    expect(filteredFailed.status).toBe(200);
+    expect(filteredFailed.body.total).toBe(0);
+    expect(filteredFailed.body.runs).toHaveLength(0);
+
+    const filteredTogether = await request(app)
+      .get(`/v1/runs?templateId=${otherTemplateId}&status=success&limit=10&offset=0`)
+      .set("Authorization", `Bearer ${token}`);
+    expect(filteredTogether.status).toBe(200);
+    expect(filteredTogether.body.total).toBe(1);
+    expect(filteredTogether.body.runs[0].templateId).toBe(otherTemplateId);
+
     const webhook = await request(app)
       .put("/v1/webhook")
       .set("Authorization", `Bearer ${token}`)

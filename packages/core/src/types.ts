@@ -31,6 +31,19 @@ export interface ListPage {
   offset: number;
 }
 
+export interface TemplateListFilters {
+  q?: string;
+}
+
+export interface TemplateListQuery extends ListPage, TemplateListFilters {}
+
+export interface RunListFilters {
+  templateId?: string;
+  status?: RunStatus;
+}
+
+export interface RunListQuery extends ListPage, RunListFilters {}
+
 export interface PublicWebhook {
   url: string | null;
   hasSecret: boolean;

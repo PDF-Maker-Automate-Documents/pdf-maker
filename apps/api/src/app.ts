@@ -17,7 +17,8 @@ import {
   fileKeyOwnedByUser,
   generatePdfSchema,
   googleConnectQuerySchema,
-  listQuerySchema,
+  listRunsQuerySchema,
+  listTemplatesQuerySchema,
   loginSchema,
   previewDraftSchema,
   registerSchema,
@@ -299,7 +300,7 @@ export function createApp(container: AppContainer) {
     "/v1/templates",
     auth,
     asyncHandler(async (req: AuthedRequest, res) => {
-      const page = parseQuery(listQuerySchema, req.query);
+      const page = parseQuery(listTemplatesQuerySchema, req.query);
       const result = await container.services.templates.list(req.principal!.userId, page);
       res.json({ success: true, ...result });
     }),
@@ -413,8 +414,8 @@ export function createApp(container: AppContainer) {
     "/v1/runs",
     auth,
     asyncHandler(async (req: AuthedRequest, res) => {
-      const page = parseQuery(listQuerySchema, req.query);
-      const result = await container.services.pdf.listRuns(req.principal!.userId, page);
+      const query = parseQuery(listRunsQuerySchema, req.query);
+      const result = await container.services.pdf.listRuns(req.principal!.userId, query);
       res.json({ success: true, ...result });
     }),
   );

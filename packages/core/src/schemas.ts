@@ -101,6 +101,20 @@ export const listQuerySchema = z.object({
   offset: z.coerce.number().int().min(0).default(0),
 });
 
+export const listTemplatesQuerySchema = listQuerySchema.extend({
+  q: z
+    .string()
+    .trim()
+    .max(120)
+    .optional()
+    .transform((value) => (value ? value : undefined)),
+});
+
+export const listRunsQuerySchema = listQuerySchema.extend({
+  templateId: z.string().min(1).optional(),
+  status: z.enum(["pending", "success", "failed"]).optional(),
+});
+
 export const webhookSchema = z.object({
   url: z.string().url(),
 });
@@ -111,6 +125,8 @@ export type CreateTemplateInput = z.infer<typeof createTemplateSchema>;
 export type UpdateTemplateInput = z.infer<typeof updateTemplateSchema>;
 export type GeneratePdfInput = z.infer<typeof generatePdfSchema>;
 export type ListQuery = z.infer<typeof listQuerySchema>;
+export type ListTemplatesQuery = z.infer<typeof listTemplatesQuerySchema>;
+export type ListRunsQuery = z.infer<typeof listRunsQuerySchema>;
 export type WebhookInput = z.infer<typeof webhookSchema>;
 export type CreateGoogleDocInput = z.infer<typeof createGoogleDocSchema>;
 export type GoogleConnectQuery = z.infer<typeof googleConnectQuerySchema>;

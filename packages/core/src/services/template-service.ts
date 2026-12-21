@@ -1,7 +1,7 @@
 import { createDefaultHtmlContent } from "../default-html.js";
 import { NotFoundError, ValidationError } from "../errors.js";
 import type { DocsProvider, TemplateRepository } from "../ports/index.js";
-import type { CreateTemplateInput, ListQuery, UpdateTemplateInput } from "../schemas.js";
+import type { CreateTemplateInput, ListTemplatesQuery, UpdateTemplateInput } from "../schemas.js";
 import {
   DEFAULT_PAGE_SETTINGS,
   type GdocTemplateContent,
@@ -40,11 +40,12 @@ export class TemplateService {
 
   async list(
     userId: string,
-    page: ListQuery = { limit: 50, offset: 0 },
+    page: ListTemplatesQuery = { limit: 50, offset: 0 },
   ): Promise<{ templates: Template[]; total: number; limit: number; offset: number }> {
+    const filters = page.q ? { q: page.q } : undefined;
     const [templates, total] = await Promise.all([
       this.templates.listByUser(userId, page),
-      this.templates.countByUser(userId),
+      this.templates.countByUser(userId, filters),
     ]);
     return { templates, total, limit: page.limit, offset: page.offset };
   }

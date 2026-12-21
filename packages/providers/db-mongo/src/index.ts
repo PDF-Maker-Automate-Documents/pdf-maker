@@ -5,6 +5,10 @@ import type {
   GoogleConnection,
   ListPage,
   Run,
+  RunListFilters,
+  RunListQuery,
+  TemplateListFilters,
+  TemplateListQuery,
   RunRepository,
   Template,
   TemplateRepository,
@@ -70,6 +74,31 @@ function pageOrDefault(page?: ListPage, fallbackLimit = 50): ListPage {
   return {
     limit: page?.limit ?? fallbackLimit,
     offset: page?.offset ?? 0,
+  };
+}
+
+function runFilter(userId: string, filters?: RunListFilters) {
+  return {
+    userId,
+    ...(filters?.templateId ? { templateId: filters.templateId } : {}),
+    ...(filters?.status ? { status: filters.status } : {}),
+  };
+}
+
+function escapeRegex(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function templateFilter(userId: string, filters?: TemplateListFilters) {
+  const term = filters?.q?.trim();
+  if (!term) return { userId };
+  const escaped = escapeRegex(term);
+  return {
+    userId,
+    $or: [
+      { name: { $regex: escaped, $options: "i" } },
+      { $expr: { $regexMatch: { input: { $toString: "$_id" }, regex: escaped, options: "i" } } },
+    ],
   };
 }
 
@@ -252,14 +281,18 @@ export class MongoTemplateRepository implements TemplateRepository {
     return doc ? toTemplate(doc) : null;
   }
 
-  async listByUser(userId: string, page?: ListPage): Promise<Template[]> {
-    const { limit, offset } = pageOrDefault(page, 50);
-    const docs = (await this.Model.find({ userId }).sort({ updatedAt: -1 }).skip(offset).limit(limit).lean()) as Doc[];
+  async listByUser(userId: string, query?: TemplateListQuery): Promise<Template[]> {
+    const { limit, offset } = pageOrDefault(query, 50);
+    const docs = (await this.Model.find(templateFilter(userId, query))
+      .sort({ updatedAt: -1 })
+      .skip(offset)
+      .limit(limit)
+      .lean()) as Doc[];
     return docs.map(toTemplate);
   }
 
-  async countByUser(userId: string): Promise<number> {
-    return this.Model.countDocuments({ userId });
+  async countByUser(userId: string, filters?: TemplateListFilters): Promise<number> {
+    return this.Model.countDocuments(templateFilter(userId, filters));
   }
 
   async delete(id: string, userId: string): Promise<boolean> {
@@ -289,14 +322,18 @@ export class MongoRunRepository implements RunRepository {
     return doc ? toRun(doc) : null;
   }
 
-  async listByUser(userId: string, page?: ListPage): Promise<Run[]> {
-    const { limit, offset } = pageOrDefault(page, 50);
-    const docs = (await this.Model.find({ userId }).sort({ createdAt: -1 }).skip(offset).limit(limit).lean()) as Doc[];
+  async listByUser(userId: string, query?: RunListQuery): Promise<Run[]> {
+    const { limit, offset } = pageOrDefault(query, 50);
+    const docs = (await this.Model.find(runFilter(userId, query))
+      .sort({ createdAt: -1 })
+      .skip(offset)
+      .limit(limit)
+      .lean()) as Doc[];
     return docs.map(toRun);
   }
 
-  async countByUser(userId: string): Promise<number> {
-    return this.Model.countDocuments({ userId });
+  async countByUser(userId: string, filters?: RunListFilters): Promise<number> {
+    return this.Model.countDocuments(runFilter(userId, filters));
   }
 }
 

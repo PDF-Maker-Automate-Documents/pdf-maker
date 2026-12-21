@@ -121,7 +121,7 @@ export function createApiClient(options: ApiClientOptions) {
       request("/v1/google/docs", { method: "POST", body: JSON.stringify({ name }) }) as Promise<{
         doc: GoogleDocRef;
       }>,
-    listTemplates: (query = "limit=100&offset=0") =>
+    listTemplates: (query = "limit=50&offset=0") =>
       request(`/v1/templates?${query}`) as Promise<{
         templates: Template[];
         total: number;

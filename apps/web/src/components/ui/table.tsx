@@ -1,16 +1,20 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-export function Table({ className, ...props }: React.TableHTMLAttributes<HTMLTableElement>) {
+export function Table({
+  className,
+  wrapperClassName,
+  ...props
+}: React.TableHTMLAttributes<HTMLTableElement> & { wrapperClassName?: string }) {
   return (
-    <div className="relative w-full overflow-x-auto">
+    <div className={cn("relative w-full overflow-x-auto", wrapperClassName)}>
       <table className={cn("w-full text-left", className)} {...props} />
     </div>
   );
 }
 
 export function TableHeader({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={cn("border-y", className)} {...props} />;
+  return <thead className={cn("sticky top-0 z-10 border-y", className)} {...props} />;
 }
 
 export function TableBody(props: React.HTMLAttributes<HTMLTableSectionElement>) {
@@ -24,7 +28,7 @@ export function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTable
 export function TableHead({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {
   return (
     <th
-      className={cn("truncate bg-gray-50 px-3 py-3 text-xs font-bold text-gray-600 first:px-6", className)}
+      className={cn("sticky top-0 truncate bg-gray-50 px-3 py-3 text-xs font-bold text-gray-600 first:px-6", className)}
       {...props}
     />
   );

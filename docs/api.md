@@ -32,14 +32,14 @@ Authenticate dashboard requests with the `pm_session` cookie or `Authorization: 
 
 ## Templates
 
-- `GET /v1/templates?limit=&offset=`
+- `GET /v1/templates?limit=&offset=&q=`
 - `POST /v1/templates`
 - `GET|PATCH|DELETE /v1/templates/:id`
 - `POST /v1/templates/preview` — draft HTML preview
 - `POST /v1/templates/:id/preview`
 - `GET /v1/templates/:id/placeholders`
 
-`limit` defaults to 50 and cannot exceed 100. List responses include `{ total, limit, offset }`.
+`limit` defaults to 50 and cannot exceed 100. Optional `q` matches template name or id, case-insensitive. List responses include `{ total, limit, offset }`.
 
 Create an HTML template:
 
@@ -69,8 +69,10 @@ content-type: application/json
 
 ## Runs
 
-- `GET /v1/runs?limit=&offset=`
+- `GET /v1/runs?limit=&offset=&templateId=&status=`
 - `GET /v1/runs/:id`
+
+`status` may be `pending`, `success`, or `failed`. `templateId` and `status` are optional filters. List responses include `{ total, limit, offset }`.
 
 ## Webhooks
 

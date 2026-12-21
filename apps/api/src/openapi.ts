@@ -5,7 +5,8 @@ import {
   createGoogleDocSchema,
   createTemplateSchema,
   generatePdfSchema,
-  listQuerySchema,
+  listRunsQuerySchema,
+  listTemplatesQuerySchema,
   loginSchema,
   previewDraftSchema,
   registerSchema,
@@ -132,7 +133,7 @@ export function buildOpenApiDocument() {
     method: "get",
     path: "/v1/templates",
     security: secured,
-    request: { query: listQuerySchema },
+    request: { query: listTemplatesQuerySchema },
     responses: { 200: { description: "Templates" } },
   });
   registry.registerPath({
@@ -198,7 +199,7 @@ export function buildOpenApiDocument() {
     method: "get",
     path: "/v1/runs",
     security: secured,
-    request: { query: listQuerySchema },
+    request: { query: listRunsQuerySchema },
     responses: { 200: { description: "PDF generation runs" } },
   });
   registry.registerPath({

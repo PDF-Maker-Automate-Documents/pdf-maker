@@ -1,4 +1,14 @@
-import type { ApiKey, GoogleConnection, ListPage, Run, Template, User } from "../types.js";
+import type {
+  ApiKey,
+  GoogleConnection,
+  Run,
+  RunListFilters,
+  RunListQuery,
+  Template,
+  TemplateListFilters,
+  TemplateListQuery,
+  User,
+} from "../types.js";
 
 export interface UserRepository {
   create(input: { email: string; passwordHash: string; name: string }): Promise<User>;
@@ -29,8 +39,8 @@ export interface TemplateRepository {
     patch: Partial<Pick<Template, "name" | "html" | "gdoc">>,
   ): Promise<Template | null>;
   findById(id: string, userId: string): Promise<Template | null>;
-  listByUser(userId: string, page?: ListPage): Promise<Template[]>;
-  countByUser(userId: string): Promise<number>;
+  listByUser(userId: string, query?: TemplateListQuery): Promise<Template[]>;
+  countByUser(userId: string, filters?: TemplateListFilters): Promise<number>;
   delete(id: string, userId: string): Promise<boolean>;
 }
 
@@ -38,6 +48,6 @@ export interface RunRepository {
   create(input: Omit<Run, "id" | "createdAt">): Promise<Run>;
   update(id: string, patch: Partial<Omit<Run, "id" | "userId" | "createdAt">>): Promise<Run | null>;
   findById(id: string, userId: string): Promise<Run | null>;
-  listByUser(userId: string, page?: ListPage): Promise<Run[]>;
-  countByUser(userId: string): Promise<number>;
+  listByUser(userId: string, query?: RunListQuery): Promise<Run[]>;
+  countByUser(userId: string, filters?: RunListFilters): Promise<number>;
 }

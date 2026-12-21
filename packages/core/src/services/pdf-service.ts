@@ -1,6 +1,6 @@
 import { AppError, NotFoundError, ValidationError } from "../errors.js";
 import type { DocsProvider, PdfRenderer, RunRepository, StorageProvider } from "../ports/index.js";
-import type { GeneratePdfInput, ListQuery } from "../schemas.js";
+import type { GeneratePdfInput, ListRunsQuery } from "../schemas.js";
 import type { PageSettings, PdfOutput, Run, Template } from "../types.js";
 
 export interface HtmlRenderPipeline {
@@ -168,13 +168,14 @@ export class PdfService {
 
   async listRuns(
     userId: string,
-    page: ListQuery = { limit: 50, offset: 0 },
+    query: ListRunsQuery = { limit: 50, offset: 0 },
   ): Promise<{ runs: Run[]; total: number; limit: number; offset: number }> {
+    const filters = { templateId: query.templateId, status: query.status };
     const [runs, total] = await Promise.all([
-      this.runs.listByUser(userId, page),
-      this.runs.countByUser(userId),
+      this.runs.listByUser(userId, query),
+      this.runs.countByUser(userId, filters),
     ]);
-    return { runs, total, limit: page.limit, offset: page.offset };
+    return { runs, total, limit: query.limit, offset: query.offset };
   }
 
   async getRun(userId: string, id: string): Promise<Run> {

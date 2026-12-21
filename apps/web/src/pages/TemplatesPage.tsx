@@ -1,26 +1,41 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Template } from "@pdf-maker/core";
-import { Ellipsis, Pencil, Search, SearchX, Sparkles, Trash2, X } from "lucide-react";
+import { Ellipsis, History, Pencil, Search, SearchX, Sparkles, Trash2, X } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { CopyId } from "@/components/CopyId";
+import { PaginationBar } from "@/components/PaginationBar";
 import { Spinner } from "@/components/Spinner";
 import { TemplateTypeBadge } from "@/components/TemplateTypeBadge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableMessage, TableRow } from "@/components/ui/table";
 import { api } from "@/lib/api";
 import { editorPath } from "@/lib/templates";
-import { useOutsideClick } from "@/lib/useOutsideClick";
+import { useDebouncedValue } from "@/lib/useDebouncedValue";
 
 const PAGE_SIZE = 10;
 
 export function TemplatesPage() {
   const queryClient = useQueryClient();
-  const templates = useQuery({ queryKey: ["templates"], queryFn: () => api.listTemplates() });
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [pendingDelete, setPendingDelete] = useState<Template | null>(null);
+  const debouncedSearch = useDebouncedValue(search.trim());
+  const query = useMemo(() => {
+    const params = new URLSearchParams({
+      limit: String(PAGE_SIZE),
+      offset: String(page * PAGE_SIZE),
+    });
+    if (debouncedSearch) params.set("q", debouncedSearch);
+    return params.toString();
+  }, [debouncedSearch, page]);
+  const templates = useQuery({
+    queryKey: ["templates", query],
+    queryFn: () => api.listTemplates(query),
+    placeholderData: (previous) => previous,
+  });
   const remove = useMutation({
     mutationFn: (id: string) => api.deleteTemplate(id),
     onSuccess: () => {
@@ -29,21 +44,25 @@ export function TemplatesPage() {
     },
   });
 
-  const all = templates.data?.templates ?? [];
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    if (!term) return all;
-    return all.filter((t) => t.name.toLowerCase().includes(term) || t.id.toLowerCase().includes(term));
-  }, [all, search]);
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const rows = templates.data?.templates ?? [];
+  const total = templates.data?.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount - 1);
-  const rows = filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
 
-  if (templates.isSuccess && all.length === 0) return <EmptyTemplates />;
+  useEffect(() => {
+    setPage(0);
+  }, [debouncedSearch]);
+
+  useEffect(() => {
+    if (!templates.data) return;
+    if (page !== currentPage) setPage(currentPage);
+  }, [currentPage, page, templates.data]);
+
+  if (templates.isSuccess && !debouncedSearch && total === 0) return <EmptyTemplates />;
 
   return (
-    <div className="flex flex-col bg-white">
-      <div className="my-4 flex flex-col items-center gap-3 px-4 text-gray-600 sm:my-6 md:h-10 md:flex-row">
+    <div className="flex h-full min-h-0 flex-col bg-white">
+      <div className="my-4 flex shrink-0 flex-col items-center gap-3 px-4 text-gray-600 sm:my-6 md:h-10 md:flex-row">
         <form
           className="h-10 w-full md:w-[500px]"
           onSubmit={(event) => {
@@ -88,88 +107,67 @@ export function TemplatesPage() {
         </Button>
       </div>
 
-      <Table>
-        <TableHeader>
-          <tr>
-            <TableHead className="min-w-[200px]">Templates</TableHead>
-            <TableHead className="min-w-[100px]">Type</TableHead>
-            <TableHead className="min-w-[140px]">Created At</TableHead>
-            <TableHead />
-          </tr>
-        </TableHeader>
-        <TableBody>
-          {templates.isLoading ? (
-            <TableMessage colSpan={4}>
-              <Spinner className="h-16 w-16" />
-            </TableMessage>
-          ) : templates.isError ? (
-            <TableMessage colSpan={4}>
-              <p className="text-sm text-red-600">Could not load templates.</p>
-            </TableMessage>
-          ) : rows.length === 0 ? (
-            <TableMessage colSpan={4}>
-              <SearchX className="mb-4 h-12 w-12" />
-              <p className="text-sm">No templates match "{search}".</p>
-            </TableMessage>
-          ) : (
-            rows.map((template) => (
-              <TableRow key={template.id}>
-                <TableCell className="max-w-[340px]">
-                  <Link to={editorPath(template)} className="block truncate text-gray-700 hover:text-primary">
-                    {template.name}
-                  </Link>
-                  <CopyId id={template.id} />
-                </TableCell>
-                <TableCell>
-                  <TemplateTypeBadge type={template.type} />
-                </TableCell>
-                <TableCell>
-                  <p className="text-gray-700">{new Date(template.createdAt).toDateString()}</p>
-                  <p className="mt-1 text-xs text-gray-500">{new Date(template.createdAt).toLocaleTimeString()}</p>
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center justify-end gap-3 pr-4">
-                    <Link
-                      to={editorPath(template)}
-                      className="flex items-center rounded-md border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-primary hover:opacity-90"
-                    >
-                      <Pencil className="mr-2 h-4 w-4" />
-                      Edit
+      <div className="min-h-0 flex-1 overflow-auto">
+        <Table wrapperClassName="overflow-visible">
+          <TableHeader>
+            <tr>
+              <TableHead className="min-w-[200px]">Templates</TableHead>
+              <TableHead className="min-w-[100px]">Type</TableHead>
+              <TableHead className="min-w-[140px]">Created At</TableHead>
+              <TableHead />
+            </tr>
+          </TableHeader>
+          <TableBody>
+            {templates.isLoading && !templates.data ? (
+              <TableMessage colSpan={4}>
+                <Spinner className="h-16 w-16" />
+              </TableMessage>
+            ) : templates.isError ? (
+              <TableMessage colSpan={4}>
+                <p className="text-sm text-red-600">Could not load templates.</p>
+              </TableMessage>
+            ) : rows.length === 0 ? (
+              <TableMessage colSpan={4}>
+                <SearchX className="mb-4 h-12 w-12" />
+                <p className="text-sm">No templates match "{search}".</p>
+              </TableMessage>
+            ) : (
+              rows.map((template) => (
+                <TableRow key={template.id}>
+                  <TableCell className="max-w-[340px]">
+                    <Link to={editorPath(template)} className="block truncate text-gray-700 hover:text-primary">
+                      {template.name}
                     </Link>
-                    <RowMenu onDelete={() => setPendingDelete(template)} />
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
+                    <CopyId id={template.id} />
+                  </TableCell>
+                  <TableCell>
+                    <TemplateTypeBadge type={template.type} />
+                  </TableCell>
+                  <TableCell>
+                    <p className="text-gray-700">{new Date(template.createdAt).toDateString()}</p>
+                    <p className="mt-1 text-xs text-gray-500">{new Date(template.createdAt).toLocaleTimeString()}</p>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center justify-end gap-3 pr-4">
+                      <Link
+                        to={editorPath(template)}
+                        className="flex items-center rounded-md border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-primary hover:opacity-90"
+                      >
+                        <Pencil className="mr-2 h-4 w-4" />
+                        Edit
+                      </Link>
+                      <RowMenu templateId={template.id} onDelete={() => setPendingDelete(template)} />
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
 
-      {filtered.length > 0 && (
-        <div className="flex items-center justify-between border-t-2 px-5 py-3">
-          <div className="flex">
-            <button
-              type="button"
-              disabled={currentPage === 0}
-              onClick={() => setPage(currentPage - 1)}
-              className="mr-2 rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-500 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              disabled={currentPage >= pageCount - 1}
-              onClick={() => setPage(currentPage + 1)}
-              className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-500 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Next
-            </button>
-          </div>
-          <p className="text-sm text-gray-500">
-            Showing {currentPage * PAGE_SIZE + 1}-{Math.min((currentPage + 1) * PAGE_SIZE, filtered.length)} of{" "}
-            {filtered.length}
-          </p>
-        </div>
+      {total > 0 && (
+        <PaginationBar page={currentPage} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />
       )}
 
       <ConfirmDialog
@@ -189,37 +187,96 @@ export function TemplatesPage() {
   );
 }
 
-function RowMenu({ onDelete }: { onDelete: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
+function RowMenu({ templateId, onDelete }: { templateId: string; onDelete: () => void }) {
+  const navigate = useNavigate();
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  useOutsideClick(ref, useCallback(() => setOpen(false), []), open);
+  const [position, setPosition] = useState({ top: 0, left: 0 });
+
+  const close = useCallback(() => setOpen(false), []);
+
+  useEffect(() => {
+    if (!open) return;
+    function handle(event: MouseEvent) {
+      const target = event.target as Node;
+      if (buttonRef.current?.contains(target) || menuRef.current?.contains(target)) return;
+      close();
+    }
+    function handleReposition() {
+      close();
+    }
+    document.addEventListener("mousedown", handle);
+    window.addEventListener("resize", handleReposition);
+    window.addEventListener("scroll", handleReposition, true);
+    return () => {
+      document.removeEventListener("mousedown", handle);
+      window.removeEventListener("resize", handleReposition);
+      window.removeEventListener("scroll", handleReposition, true);
+    };
+  }, [close, open]);
+
+  function toggle() {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    const rect = buttonRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const menuWidth = 168;
+    const menuHeight = 88;
+    const openUp = rect.bottom + menuHeight + 8 > window.innerHeight;
+    setPosition({
+      top: openUp ? rect.top - menuHeight - 4 : rect.bottom + 4,
+      left: Math.max(8, rect.right - menuWidth),
+    });
+    setOpen(true);
+  }
 
   return (
-    <div ref={ref} className="relative">
+    <>
       <button
+        ref={buttonRef}
         type="button"
         aria-label="More actions"
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={toggle}
         className="flex items-center rounded-md border border-gray-300 bg-white p-1.5 text-gray-600 hover:border-gray-400"
       >
         {open ? <X className="h-4 w-4" /> : <Ellipsis className="h-4 w-4" />}
       </button>
-      {open && (
-        <div className="absolute right-0 top-full z-50 mt-1 w-[160px] rounded-md border bg-white p-2 shadow-lg">
-          <button
-            type="button"
-            onClick={() => {
-              setOpen(false);
-              onDelete();
-            }}
-            className="flex w-full items-center px-1 py-2 text-xs font-medium text-red-500 hover:opacity-85"
+      {open &&
+        createPortal(
+          <div
+            ref={menuRef}
+            className="fixed z-[200] w-[168px] rounded-md border bg-white p-2 shadow-lg"
+            style={{ top: position.top, left: position.left }}
           >
-            <Trash2 className="mr-3 h-4 w-4" />
-            Delete
-          </button>
-        </div>
-      )}
-    </div>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                navigate(`/runs?templateId=${encodeURIComponent(templateId)}`);
+              }}
+              className="flex w-full items-center px-1 py-2 text-xs font-medium text-gray-700 hover:opacity-85"
+            >
+              <History className="mr-3 h-4 w-4" />
+              Run history
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onDelete();
+              }}
+              className="flex w-full items-center px-1 py-2 text-xs font-medium text-red-500 hover:opacity-85"
+            >
+              <Trash2 className="mr-3 h-4 w-4" />
+              Delete
+            </button>
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }
 
