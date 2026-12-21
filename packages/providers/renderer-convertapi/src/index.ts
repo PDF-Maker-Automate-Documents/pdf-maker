@@ -36,11 +36,14 @@ export class ConvertApiRenderer implements PdfRenderer {
       params.set(Name, String(Value));
     }
 
+    const url = new URL("https://v2.convertapi.com/convert/html/to/pdf");
+    url.searchParams.set("token", this.options.secret);
+    for (const [name, value] of params) {
+      url.searchParams.set(name, value);
+    }
+
     const fetchImpl = this.options.fetchImpl ?? fetch;
-    const response = await fetchImpl(
-      `https://v2.convertapi.com/convert/html/to/pdf?token=${encodeURIComponent(this.options.secret)}`,
-      { method: "POST", body: form },
-    );
+    const response = await fetchImpl(url, { method: "POST", body: form });
 
     if (!response.ok) {
       const text = await response.text();

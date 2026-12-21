@@ -166,6 +166,9 @@ function getPreviewOverrideCss({
     header, footer { font-family: Helvetica, Arial, sans-serif; width: 100%; font-size: 7.6px; line-height: 1.1; text-align: center; position: absolute; overflow: hidden; pointer-events: none; z-index: 2; }
     header { top: 0; left: 0; padding-top: 0.25cm; }
     footer { bottom: 0; left: 0; padding-bottom: 0.25cm; }
+    .left { flex: 1; padding-left: 0.7cm; padding-right: 0.1cm; }
+    .center { flex: 1; padding-left: 0.1cm; padding-right: 0.1cm; text-align: center; }
+    .right { flex: 1; padding-left: 0.1cm; padding-right: 0.7cm; text-align: right; }
   `.trim();
 }
 

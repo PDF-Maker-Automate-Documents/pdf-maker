@@ -32,6 +32,9 @@ describe("template engine", () => {
     });
     expect(html).toContain("Ada");
     expect(html).toContain("Template Preview");
+    expect(html).toContain(".left { flex: 1; padding-left: 0.7cm; padding-right: 0.1cm; }");
+    expect(html).toContain(".center { flex: 1; padding-left: 0.1cm; padding-right: 0.1cm; text-align: center; }");
+    expect(html).toContain(".right { flex: 1; padding-left: 0.1cm; padding-right: 0.7cm; text-align: right; }");
   });
 
   it("builds chart svg and convertapi params", () => {

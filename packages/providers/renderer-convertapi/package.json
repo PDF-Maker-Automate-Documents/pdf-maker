@@ -9,7 +9,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node -e \"console.log('convertapi tests require a secret; skipped')\""
+    "test": "vitest run"
   },
   "dependencies": {
     "@pdf-maker/core": "workspace:*",
@@ -17,6 +17,7 @@
   },
   "devDependencies": {
     "@pdf-maker/config": "workspace:*",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
   }
 }
