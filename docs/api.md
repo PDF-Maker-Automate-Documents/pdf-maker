@@ -6,7 +6,8 @@ Authenticate dashboard requests with the `pm_session` cookie or `Authorization: 
 
 ## Auth
 
-- `POST /v1/auth/register` `{ email, password, name }`
+- `GET /v1/auth/config` — `{ allowPublicSignup }`
+- `POST /v1/auth/register` `{ email, password, name }` — returns 403 when `ALLOW_PUBLIC_SIGNUP=false`
 - `POST /v1/auth/login` `{ email, password }`
 - `POST /v1/auth/logout`
 - `GET /v1/auth/me`

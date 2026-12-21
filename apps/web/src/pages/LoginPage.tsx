@@ -3,9 +3,12 @@ import { Link, useNavigate } from "react-router-dom";
 import { Lock, Mail } from "lucide-react";
 import { api, setToken } from "@/lib/api";
 import { AuthField, AuthLayout, AuthSubmit } from "./AuthLayout";
+import { useAuthConfig } from "./useAuthConfig";
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const authConfig = useAuthConfig();
+  const allowPublicSignup = authConfig.data?.allowPublicSignup !== false;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -31,12 +34,16 @@ export function LoginPage() {
       title="Sign In"
       mobileSuffix="to continue"
       subtitle={
-        <>
-          Don't have an account?{" "}
-          <Link to="/register" className="text-primary hover:underline">
-            Register
-          </Link>
-        </>
+        allowPublicSignup ? (
+          <>
+            Don't have an account?{" "}
+            <Link to="/register" className="text-primary hover:underline">
+              Register
+            </Link>
+          </>
+        ) : (
+          "Sign in with an existing account."
+        )
       }
     >
       <form className="flex flex-col gap-4" onSubmit={onSubmit}>

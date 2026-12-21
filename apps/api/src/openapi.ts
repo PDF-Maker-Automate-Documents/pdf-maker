@@ -14,10 +14,18 @@ extendZodWithOpenApi(z);
 export function buildOpenApiDocument() {
   const registry = new OpenAPIRegistry();
   registry.registerPath({
+    method: "get",
+    path: "/v1/auth/config",
+    responses: { 200: { description: "Public auth settings" } },
+  });
+  registry.registerPath({
     method: "post",
     path: "/v1/auth/register",
     request: { body: { content: { "application/json": { schema: registerSchema } } } },
-    responses: { 201: { description: "Registered" } },
+    responses: {
+      201: { description: "Registered" },
+      403: { description: "Public signup is disabled" },
+    },
   });
   registry.registerPath({
     method: "post",

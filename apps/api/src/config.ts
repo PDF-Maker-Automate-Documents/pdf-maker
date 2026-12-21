@@ -5,6 +5,17 @@ import { z } from "zod";
 loadEnv({ path: resolve(process.cwd(), "../../.env") });
 loadEnv();
 
+function envBoolean(defaultValue: boolean) {
+  return z.preprocess((value) => {
+    if (value === undefined || value === "") return defaultValue;
+    if (typeof value === "boolean") return value;
+    const normalized = String(value).trim().toLowerCase();
+    if (["1", "true", "yes", "on"].includes(normalized)) return true;
+    if (["0", "false", "no", "off"].includes(normalized)) return false;
+    return value;
+  }, z.boolean());
+}
+
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().default(4000),
@@ -15,6 +26,7 @@ const envSchema = z.object({
   AUTH_DRIVER: z.enum(["local"]).default("local"),
   JWT_SECRET: z.string().min(16),
   JWT_EXPIRES_IN: z.string().default("7d"),
+  ALLOW_PUBLIC_SIGNUP: envBoolean(true),
   STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
   DATA_DIR: z.string().default("./data"),
   S3_BUCKET: z.string().optional(),

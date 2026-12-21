@@ -29,6 +29,7 @@ class FakeRenderer implements PdfRenderer {
 describe("api", () => {
   let mongod: MongoMemoryServer;
   let app: ReturnType<typeof createApp>;
+  let container: AppContainer;
 
   beforeAll(async () => {
     mongod = await MongoMemoryServer.create();
@@ -40,7 +41,7 @@ describe("api", () => {
       publicBaseUrl: "http://localhost:4000",
     });
     const templates = new TemplateService(repos.templates);
-    const container: AppContainer = {
+    container = {
       config: {
         NODE_ENV: "test",
         PORT: 4000,
@@ -51,6 +52,7 @@ describe("api", () => {
         AUTH_DRIVER: "local",
         JWT_SECRET: "test-secret-value-32chars-min",
         JWT_EXPIRES_IN: "7d",
+        ALLOW_PUBLIC_SIGNUP: true,
         STORAGE_DRIVER: "local",
         DATA_DIR: "./data",
         EMAIL_DRIVER: "console",
@@ -122,5 +124,27 @@ describe("api", () => {
       .set("x-api-key", keyRes.body.raw);
     expect(viaKey.status).toBe(200);
     expect(viaKey.body.templates).toHaveLength(1);
+  });
+
+  it("reports public signup status and rejects registration when it is disabled", async () => {
+    const openConfig = await request(app).get("/v1/auth/config");
+    expect(openConfig.status).toBe(200);
+    expect(openConfig.body.allowPublicSignup).toBe(true);
+
+    const closedApp = createApp({
+      ...container,
+      config: { ...container.config, ALLOW_PUBLIC_SIGNUP: false },
+    });
+
+    const closedConfig = await request(closedApp).get("/v1/auth/config");
+    expect(closedConfig.status).toBe(200);
+    expect(closedConfig.body.allowPublicSignup).toBe(false);
+
+    const register = await request(closedApp).post("/v1/auth/register").send({
+      email: "closed@example.com",
+      password: "password123",
+      name: "Closed",
+    });
+    expect(register.status).toBe(403);
   });
 });

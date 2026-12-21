@@ -8,6 +8,7 @@ import helmet from "helmet";
 import multer from "multer";
 import swaggerUi from "swagger-ui-express";
 import {
+  ForbiddenError,
   ValidationError,
   createApiKeySchema,
   createTemplateSchema,
@@ -81,9 +82,16 @@ export function createApp(container: AppContainer) {
     res.json(buildOpenApiDocument());
   });
 
+  app.get("/v1/auth/config", (_req, res) => {
+    res.json({ success: true, allowPublicSignup: container.config.ALLOW_PUBLIC_SIGNUP });
+  });
+
   app.post(
     "/v1/auth/register",
     asyncHandler(async (req, res) => {
+      if (!container.config.ALLOW_PUBLIC_SIGNUP) {
+        throw new ForbiddenError("Public signup is disabled");
+      }
       const result = await container.services.auth.register(parseBody(registerSchema, req.body));
       res.cookie("pm_session", result.token, sessionCookie(result.token));
       res.status(201).json({ success: true, user: result.user, token: result.token });

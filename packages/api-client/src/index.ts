@@ -59,6 +59,8 @@ export function createApiClient(options: ApiClientOptions) {
   };
 
   return {
+    authConfig: () =>
+      request("/v1/auth/config") as Promise<{ allowPublicSignup: boolean }>,
     register: (input: RegisterInput) =>
       request("/v1/auth/register", { method: "POST", body: JSON.stringify(input) }) as Promise<{
         user: PublicUser;

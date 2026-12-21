@@ -1,11 +1,14 @@
 import { FormEvent, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { Lock, Mail, User } from "lucide-react";
 import { api, setToken } from "@/lib/api";
+import { PageSpinner } from "@/components/Spinner";
 import { AuthField, AuthLayout, AuthSubmit } from "./AuthLayout";
+import { useAuthConfig } from "./useAuthConfig";
 
 export function RegisterPage() {
   const navigate = useNavigate();
+  const authConfig = useAuthConfig();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -25,6 +28,11 @@ export function RegisterPage() {
     } finally {
       setPending(false);
     }
+  }
+
+  if (authConfig.isLoading) return <PageSpinner />;
+  if (authConfig.data && !authConfig.data.allowPublicSignup) {
+    return <Navigate to="/login" replace />;
   }
 
   return (

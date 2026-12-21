@@ -16,10 +16,14 @@ const crumbsByPath: Record<string, Crumb[]> = {
   "/runs": [{ to: "/runs", label: "Runs" }],
 };
 
+const DEFAULT_DOCS_URL =
+  "https://github.com/PDF-Maker-Automate-Documents/pdf-maker-opensource/tree/main/docs";
+const DEFAULT_GITHUB_URL = "https://github.com/PDF-Maker-Automate-Documents/pdf-maker-opensource";
+
 const externalLinks = [
-  { href: import.meta.env.VITE_DOCS_URL, label: "Help & Docs", icon: BookOpen },
-  { href: import.meta.env.VITE_GITHUB_URL, label: "GitHub", icon: Github },
-].filter((link): link is { href: string; label: string; icon: typeof BookOpen } => Boolean(link.href));
+  { href: import.meta.env.VITE_DOCS_URL || DEFAULT_DOCS_URL, label: "Help & Docs", icon: BookOpen },
+  { href: import.meta.env.VITE_GITHUB_URL || DEFAULT_GITHUB_URL, label: "GitHub", icon: Github },
+];
 
 export function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
   const { pathname } = useLocation();

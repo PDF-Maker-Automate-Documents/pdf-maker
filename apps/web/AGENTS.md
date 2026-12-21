@@ -1,6 +1,6 @@
 # apps/web
 
-Vite + React + shadcn UI. Talks to the API through `@pdf-maker/api-client`. Only `VITE_*` env vars are allowed (`VITE_API_URL`, plus optional `VITE_DOCS_URL` / `VITE_GITHUB_URL` for the top bar links).
+Vite + React + shadcn UI. Talks to the API through `@pdf-maker/api-client`. Only `VITE_*` env vars are allowed (`VITE_API_URL`, plus `VITE_DOCS_URL` / `VITE_GITHUB_URL` for the top bar links). Unset docs and GitHub URLs fall back to the public open-source repo.
 
 UI mirrors the hosted PDF Maker dashboard: brand blue `#407bff` (`--primary`), Poppins, icon-rail sidebar + top bar, gray-header tables. Editors render full screen outside the shell.
 
