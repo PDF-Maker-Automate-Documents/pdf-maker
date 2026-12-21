@@ -1,0 +1,32 @@
+{
+  "name": "@pdf-maker/template-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node ./scripts/copy-styles.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@pdf-maker/core": "workspace:*",
+    "bwip-js": "^4.7.0",
+    "nunjucks": "^3.2.4",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@pdf-maker/config": "workspace:*",
+    "@types/nunjucks": "^3.2.6",
+    "@types/qrcode": "^1.5.5",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

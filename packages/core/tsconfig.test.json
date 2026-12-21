@@ -1,0 +1,8 @@
+{
+  "extends": "@pdf-maker/config/tsconfig.node.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "noEmit": true
+  },
+  "include": ["src", "test"]
+}

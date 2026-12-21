@@ -1,0 +1,10 @@
+---
+description: Provider adapter conventions
+globs: packages/providers/**/*
+alwaysApply: false
+---
+
+- Implement a port from `@pdf-maker/core`.
+- Do not import Express or the web app.
+- Keep secrets in environment variables, never in source.
+- Prefer contract tests from `@pdf-maker/core/contracts` when the port has one.

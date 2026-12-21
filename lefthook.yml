@@ -1,0 +1,9 @@
+pre-commit:
+  commands:
+    gitleaks:
+      run: |
+        if command -v gitleaks >/dev/null 2>&1; then
+          gitleaks protect --staged --redact --verbose
+        else
+          echo "gitleaks not installed; install from https://github.com/gitleaks/gitleaks"
+        fi

@@ -1,0 +1,9 @@
+---
+description: Architecture boundaries for the PDF Maker monorepo
+alwaysApply: true
+---
+
+- Keep domain logic in `packages/core`.
+- Keep vendor SDKs in `packages/providers/*`.
+- Wire adapters only in `apps/api/src/container.ts`.
+- Never commit secrets. Use `.env.example` placeholders.

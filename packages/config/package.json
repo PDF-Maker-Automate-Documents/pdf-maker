@@ -1,0 +1,6 @@
+{
+  "name": "@pdf-maker/config",
+  "version": "0.1.0",
+  "private": true,
+  "files": ["tsconfig.base.json", "tsconfig.node.json", "tsconfig.web.json"]
+}

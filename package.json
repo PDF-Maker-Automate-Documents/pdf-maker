@@ -1,0 +1,36 @@
+{
+  "name": "pdf-maker-opensource",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Open-source PDF Maker: Google Docs and HTML templates to PDF via API",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@10.18.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "turbo run dev --parallel",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "eslint .",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && (command -v gitleaks >/dev/null && gitleaks detect --source . --no-git -v || echo 'gitleaks not installed; skip secret scan')"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild", "mongodb-memory-server"]
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@types/node": "^22.19.1",
+    "eslint": "^9.39.1",
+    "globals": "^16.5.0",
+    "prettier": "^3.8.1",
+    "turbo": "^2.6.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.48.1",
+    "vitest": "^3.2.4"
+  }
+}

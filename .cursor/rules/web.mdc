@@ -1,0 +1,10 @@
+---
+description: Web app conventions
+globs: apps/web/**/*
+alwaysApply: false
+---
+
+- Use shadcn components from `src/components/ui`.
+- Call the backend only through `@pdf-maker/api-client`.
+- Read only `VITE_*` environment variables.
+- HTML templates use SunEditor for the body and CodeMirror for HTML/CSS/JSON.

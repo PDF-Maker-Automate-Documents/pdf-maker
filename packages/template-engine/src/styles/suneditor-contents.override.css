@@ -1,0 +1,11 @@
+/* Custom CSS to override the default editor table border styles */
+.sun-editor,
+.sun-editor-editable {
+  --se-edit-background-color: inherit;
+}
+
+.sun-editor-editable table,
+.sun-editor-editable table th,
+.sun-editor-editable table td {
+  border: inherit;
+}

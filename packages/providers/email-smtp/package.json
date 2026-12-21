@@ -1,0 +1,23 @@
+{
+  "name": "@pdf-maker/email-smtp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node -e \"console.log('smtp tests require a server; skipped')\""
+  },
+  "dependencies": {
+    "@pdf-maker/core": "workspace:*",
+    "nodemailer": "^7.0.10"
+  },
+  "devDependencies": {
+    "@pdf-maker/config": "workspace:*",
+    "@types/nodemailer": "^7.0.4",
+    "typescript": "^5.9.3"
+  }
+}

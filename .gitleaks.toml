@@ -1,0 +1,13 @@
+title = "pdf-maker-opensource"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allow example placeholders and docs"
+paths = [
+  '''\.env\.example$''',
+  '''README\.md$''',
+  '''docs/.*''',
+  '''AGENTS\.md$''',
+]

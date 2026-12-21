@@ -1,0 +1,10 @@
+---
+description: API app conventions
+globs: apps/api/**/*
+alwaysApply: false
+---
+
+- Validate request bodies with zod schemas from `@pdf-maker/core`.
+- Authenticate with session cookies, Bearer tokens, or `x-api-key`.
+- Store API keys as SHA-256 hashes and return the raw key only once.
+- HTML preview and PDF generation must share the template-engine pipeline.
