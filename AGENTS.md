@@ -14,7 +14,7 @@ Open-source PDF Maker: Google Docs templates and WYSIWYG HTML templates rendered
 - `packages/template-engine` — Nunjucks, QR/barcode/chart filters, preview HTML.
 - `packages/providers/*` — swappable adapters (mongo, storage, auth, email, ConvertAPI, Google Docs).
 - `packages/api-client` — typed fetch client used by the web app.
-- `docs/` — architecture, adapters, API, template syntax, self-hosting.
+- `docs/` — architecture, adapters, API, template syntax, Google Docs setup, self-hosting.
 
 ## Commands
 

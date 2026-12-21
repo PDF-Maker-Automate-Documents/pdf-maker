@@ -68,17 +68,15 @@ openssl rand -hex 32
 | Goal | What to set |
 | --- | --- |
 | HTML templates to PDF | `CONVERTAPI_SECRET` from [ConvertAPI](https://www.convertapi.com/). Preview works without it. `POST /v1/pdf` for HTML templates does not. |
-| Google Docs templates to PDF | A Google OAuth client, or Workspace domain-wide delegation. See below. |
+| Google Docs templates to PDF | A Google OAuth client, or Workspace domain-wide delegation. See [Google Docs setup](docs/google-docs.md). |
 
 Google Docs setup:
 
-1. Create a Google Cloud project and enable the [Google Docs API](https://console.cloud.google.com/apis/library/docs.googleapis.com), [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com), and [Google Picker API](https://console.cloud.google.com/apis/library/picker.googleapis.com).
-2. Configure the OAuth consent screen and create a **Web application** OAuth client.
-3. Add the authorized redirect URI `http://localhost:4000/v1/google/callback` (or `${PUBLIC_BASE_URL}/v1/google/callback` in production).
-4. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_API_KEY` (Picker browser key).
-5. Sign in to the dashboard, open **Settings**, and connect Google. Copies then land in that user's Drive and use that quota.
+1. Enable the Google Docs, Drive, and Picker APIs. Create a Web OAuth client with redirect URI `http://localhost:4000/v1/google/callback`.
+2. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_API_KEY`.
+3. In the dashboard, open **Settings** and connect Google.
 
-Optional Workspace domain-wide delegation: enable delegation on a service account, authorize its client ID for the Docs and Drive scopes, set `GOOGLE_SERVICE_ACCOUNT_FILE` and `GOOGLE_IMPERSONATE_USER`. Copies then land in that Workspace user's Drive.
+Workspace domain-wide delegation is optional. Full OAuth, Picker, testing-mode, and delegation steps are in [Google Docs setup](docs/google-docs.md).
 
 ### Optional
 
@@ -121,6 +119,7 @@ Template placeholders are documented in [Template syntax](docs/template-syntax.m
 - [Adapters](docs/adapters.md)
 - [API](docs/api.md)
 - [Template syntax](docs/template-syntax.md)
+- [Google Docs setup](docs/google-docs.md)
 - [Self-hosting](docs/self-hosting.md)
 - [Agent guide](AGENTS.md)
 

@@ -16,7 +16,7 @@ pnpm dev
 - API: http://localhost:4000
 - Docs: http://localhost:4000/docs
 
-`JWT_SECRET` is required. Generate one with `openssl rand -hex 32`. HTML PDF generation needs `CONVERTAPI_SECRET`. Google Docs PDF generation needs Google OAuth (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) or Workspace domain-wide delegation. S3 and SMTP are optional.
+`JWT_SECRET` is required. Generate one with `openssl rand -hex 32`. HTML PDF generation needs `CONVERTAPI_SECRET`. Google Docs PDF generation needs Google OAuth (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) or Workspace domain-wide delegation. See [Google Docs setup](google-docs.md). S3 and SMTP are optional.
 
 Demo user after seed: `demo@example.com` / `password123`. That account is for local use only.
 
@@ -33,21 +33,11 @@ The web image is built with `VITE_API_URL=http://localhost:4000`. A public deplo
 
 ## Google Docs
 
-1. Create a Google Cloud project and enable the [Google Docs API](https://console.cloud.google.com/apis/library/docs.googleapis.com), [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com), and [Google Picker API](https://console.cloud.google.com/apis/library/picker.googleapis.com).
-2. Configure the OAuth consent screen. Add scopes for Google Docs and Drive file access.
-3. Create a Web application OAuth client. Add authorized redirect URI `${PUBLIC_BASE_URL}/v1/google/callback` and authorized JavaScript origin `${WEB_ORIGIN}`.
-4. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_API_KEY`. Optionally set `GOOGLE_TOKEN_SECRET`; otherwise the API encrypts refresh tokens with `JWT_SECRET`.
-5. In the dashboard, open Settings and connect Google. Template copies are created in that user's Drive.
+Follow [Google Docs setup](google-docs.md) for OAuth, Picker, test users, and optional Workspace domain-wide delegation.
 
-Optional Workspace domain-wide delegation:
+In production, the OAuth redirect URI is `${PUBLIC_BASE_URL}/v1/google/callback` unless `GOOGLE_REDIRECT_URI` is set. Add `${WEB_ORIGIN}` as an authorized JavaScript origin. Optionally set `GOOGLE_TOKEN_SECRET`; otherwise the API encrypts refresh tokens with `JWT_SECRET`.
 
-1. Create a service account and enable domain-wide delegation.
-2. In the Workspace Admin console, authorize the service account client ID for `https://www.googleapis.com/auth/documents` and `https://www.googleapis.com/auth/drive.file`.
-3. Set `GOOGLE_SERVICE_ACCOUNT_FILE` and `GOOGLE_IMPERSONATE_USER`. Copies land in that Workspace user's Drive.
-
-A service account without impersonation cannot own Drive copies. Do not share Docs with a bare service account and expect the copy path to work.
-
-The JSON file must be readable by the API process. Inside Docker, that means mounting it into the API container.
+Domain-wide delegation JSON must be readable by the API process. Inside Docker, that means mounting it into the API container. For HTML-only hosting, set `DOCS_DRIVER=none`.
 
 ## ConvertAPI
 
