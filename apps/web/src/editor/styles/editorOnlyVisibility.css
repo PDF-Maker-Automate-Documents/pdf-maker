@@ -1,0 +1,35 @@
+.se-preview-surface {
+  position: relative;
+}
+
+.sun-editor .se-hide-preview-icon {
+  display: block;
+  margin: 0 auto;
+}
+
+.sun-editor button .se-hide-preview-icon {
+  pointer-events: none;
+}
+
+.sun-editor-editable .show-only-in-editor {
+  background: repeating-linear-gradient(
+    -45deg,
+    #fffbeb,
+    #fffbeb 6px,
+    #fef3c7 6px,
+    #fef3c7 12px
+  ) !important;
+  outline: 1px dashed #f59e0b;
+  outline-offset: -1px;
+}
+
+.se-preview-surface .show-only-in-editor {
+  display: none !important;
+}
+
+/* Allow inline styles to override the default editor table border styles */
+.se-preview-surface.sun-editor-editable table,
+.se-preview-surface.sun-editor-editable table th,
+.se-preview-surface.sun-editor-editable table td {
+  border: inherit;
+}

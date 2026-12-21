@@ -1,3 +1,4 @@
+import { createDefaultHtmlContent } from "../default-html.js";
 import { NotFoundError, ValidationError } from "../errors.js";
 import type { TemplateRepository } from "../ports/index.js";
 import type { CreateTemplateInput, ListQuery, UpdateTemplateInput } from "../schemas.js";
@@ -8,14 +9,7 @@ import {
   type Template,
 } from "../types.js";
 
-const EMPTY_HTML: HtmlTemplateContent = {
-  bodyHtml: "<p>Hello {{ name }}</p>",
-  headerHtml: "",
-  footerHtml: "",
-  css: "",
-  sampleData: { name: "World" },
-  settings: { ...DEFAULT_PAGE_SETTINGS },
-};
+const EMPTY_HTML: HtmlTemplateContent = createDefaultHtmlContent();
 
 export class TemplateService {
   constructor(private readonly templates: TemplateRepository) {}

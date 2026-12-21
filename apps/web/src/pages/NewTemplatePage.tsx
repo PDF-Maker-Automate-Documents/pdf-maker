@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import type { TemplateType } from "@pdf-maker/core";
+import type { HtmlTemplateContent, TemplateType } from "@pdf-maker/core";
 import { CircleCheck, FileCode, FileText, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,9 @@ import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
 import { editorPath } from "@/lib/templates";
 import { cn } from "@/lib/utils";
+import { createDefaultTemplate } from "@/editor/constants/defaultTemplate";
+import { getGalleryTemplateById } from "@/editor/constants/wysiwygGalleryTemplates";
+import { WysiwygTemplateGalleryModal } from "@/editor/WysiwygTemplateGalleryModal";
 
 const sources: Array<{ type: TemplateType; title: string; description: string; icon: typeof FileText }> = [
   {
@@ -32,17 +35,39 @@ export function NewTemplatePage() {
   const [name, setName] = useState("Untitled template");
   const [type, setType] = useState<TemplateType>("html");
   const [googleDocId, setGoogleDocId] = useState("");
+  const [startMode, setStartMode] = useState<"blank" | "gallery">("blank");
+  const [galleryId, setGalleryId] = useState<string | null>(null);
+  const [galleryOpen, setGalleryOpen] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+
+  const selectedGalleryTemplate = galleryId ? getGalleryTemplateById(galleryId) : null;
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError("");
+
+    if (type === "html" && startMode === "gallery" && !galleryId) {
+      setError("Please select a template from the gallery");
+      return;
+    }
+
     setPending(true);
     try {
+      const gallerySeed = startMode === "gallery" && galleryId ? getGalleryTemplateById(galleryId) : null;
+      const seed = gallerySeed || createDefaultTemplate();
+      const html: HtmlTemplateContent = {
+        bodyHtml: seed.bodyHtml,
+        headerHtml: seed.headerHtml || "",
+        footerHtml: seed.footerHtml || "",
+        css: seed.css || "",
+        settings: seed.settings,
+        sampleData: seed.sampleData || {},
+      };
+
       const created =
         type === "html"
-          ? await api.createTemplate({ type: "html", name })
+          ? await api.createTemplate({ type: "html", name, html })
           : await api.createTemplate({
               type: "gdoc",
               name,
@@ -93,6 +118,62 @@ export function NewTemplatePage() {
           <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required />
         </div>
 
+        {type === "html" && (
+          <>
+            <p className="mb-1 text-sm font-medium text-gray-800">
+              Start from <span className="text-red-500">*</span>
+            </p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setStartMode("blank");
+                  setGalleryId(null);
+                }}
+                className={`rounded-lg border-2 bg-white p-3 text-left transition hover:border-blue-300 ${
+                  startMode === "blank" ? "border-[#407bff] shadow-sm" : "border-gray-200"
+                }`}
+              >
+                <p className="text-sm font-semibold text-gray-800">Blank start</p>
+                <p className="mt-1 text-xs text-gray-500">Begin with a simple default template and sample JSON.</p>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setStartMode("gallery");
+                  setGalleryOpen(true);
+                }}
+                className={`rounded-lg border-2 bg-white p-3 text-left transition hover:border-blue-300 ${
+                  startMode === "gallery" ? "border-[#407bff] shadow-sm" : "border-gray-200"
+                }`}
+              >
+                <p className="text-sm font-semibold text-gray-800">Template gallery</p>
+                <p className="mt-1 text-xs text-gray-500">Choose from invoices, contracts, labels, and more.</p>
+              </button>
+            </div>
+            {startMode === "gallery" && (
+              <div className="flex items-center justify-between rounded-md border border-blue-100 bg-blue-50 px-3 py-2">
+                <p className="text-xs text-gray-700">
+                  {selectedGalleryTemplate ? (
+                    <>
+                      Selected: <span className="font-semibold">{selectedGalleryTemplate.name}</span>
+                    </>
+                  ) : (
+                    "No gallery template selected yet."
+                  )}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setGalleryOpen(true)}
+                  className="text-xs font-semibold text-[#407bff] hover:underline"
+                >
+                  {selectedGalleryTemplate ? "Change" : "Browse gallery"}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+
         {type === "gdoc" && (
           <div className="space-y-2">
             <Label htmlFor="gdoc">Google Doc URL or ID</Label>
@@ -113,6 +194,16 @@ export function NewTemplatePage() {
           {pending ? "Creating..." : "Create Template"}
         </Button>
       </form>
+      <WysiwygTemplateGalleryModal
+        open={galleryOpen}
+        onClose={() => setGalleryOpen(false)}
+        selectedId={galleryId}
+        onSelect={(item) => {
+          setStartMode("gallery");
+          setGalleryId(item.id);
+          setGalleryOpen(false);
+        }}
+      />
     </div>
   );
 }

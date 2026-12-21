@@ -124,7 +124,7 @@ describe("api", () => {
       .set("Authorization", `Bearer ${token}`)
       .send({});
     expect(preview.status).toBe(200);
-    expect(preview.text).toContain("World");
+    expect(preview.text).toContain("INV-2026-0042");
 
     const pdf = await request(app)
       .post("/v1/pdf")

@@ -192,6 +192,9 @@ importers:
       lucide-react:
         specifier: ^0.555.0
         version: 0.555.0(react@18.3.1)
+      prettier:
+        specifier: ^3.10.3
+        version: 3.10.3
       react:
         specifier: ^18.3.1
         version: 18.3.1
@@ -202,8 +205,8 @@ importers:
         specifier: ^6.30.2
         version: 6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       suneditor:
-        specifier: ^2.47.8
-        version: 2.47.12
+        specifier: ^3.4.3
+        version: 3.4.3
       tailwind-merge:
         specifier: ^3.4.0
         version: 3.7.3
@@ -3356,8 +3359,9 @@ packages:
     engines: {node: '>=16 || 14 >=14.17'}
     hasBin: true
 
-  suneditor@2.47.12:
-    resolution: {integrity: sha512-Th3TILE/TDW8HtYSTYc9EexGl/rtO8+1SKFWQYe30DiP7/fd0iuWK15lTyo6lM43Q4IdEN5K2VdpYGbjAndBaw==}
+  suneditor@3.4.3:
+    resolution: {integrity: sha512-j92HO5IONjqUmFxbu80U0bmgrJ2ALmrpy3JcgXEis97TDAnYRjkXBZcDBkX/gWyhiOoBLlC1kqcUxP2DTIoIFw==}
+    engines: {node: '>=14.0.0'}
 
   superagent@10.4.2:
     resolution: {integrity: sha512-u+PFV+VKiAKKzJqnCvveNya3N+pR/8jUZs/ek6jRfE41fpSCNdFY61L7NYmSgB6I9TTFM50ywoPXRKgw2k3wKw==}
@@ -6711,7 +6715,7 @@ snapshots:
       tinyglobby: 0.2.17
       ts-interface-checker: 0.1.13
 
-  suneditor@2.47.12: {}
+  suneditor@3.4.3: {}
 
   superagent@10.4.2:
     dependencies:

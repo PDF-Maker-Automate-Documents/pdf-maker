@@ -1,0 +1,43 @@
+/** Default editable/PDF content font (matches Google Fonts dropdown). */
+.sun-editor,
+.sun-editor-editable {
+  --se-main-font-family: Roboto;
+  --se-content-font-family: Roboto;
+}
+
+/** Editor container styles
+These styles are necessary to ensure the editor container is displayed correctly in the template builder.
+*/
+.sun-editor {
+  flex: 1;
+  display: flex !important;
+}
+.sun-editor .se-container {
+  flex: 1;
+  display: flex !important;
+  flex-direction: column;
+  width: 100%;
+}
+.sun-editor .se-container .se-wrapper {
+  flex: 1;
+}
+.sun-editor .se-container .se-wrapper .se-wrapper-inner,
+.sun-editor .se-container .se-wrapper .se-code-wrapper {
+  flex: 1;
+}
+.sun-editor .se-container .se-wrapper .se-code-wrapper .se-code-viewer {
+  height: 100% !important;
+}
+
+/* Allow inline styles to override the default editor table border styles */
+.sun-editor-editable table,
+.sun-editor-editable table th,
+.sun-editor-editable table td {
+  border-style: dashed;
+}
+
+/* Fix for autocomplete menu overflow issue */
+.sun-editor .se-select-menu {
+  overflow: auto;
+}
+/** End of editor container styles */
