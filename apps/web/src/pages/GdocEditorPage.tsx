@@ -6,6 +6,7 @@ import { PageSpinner, Spinner } from "@/components/Spinner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
+import { isApiFileUrl } from "@/lib/files";
 import { CodeEditor } from "@/editor/CodeEditor";
 import { EditorTabs, EditorToolbar, type SaveStatus } from "@/editor/EditorToolbar";
 import { PreviewPanel } from "@/editor/PreviewPanel";
@@ -84,7 +85,8 @@ export function GdocEditorPage() {
     try {
       if (!(await save())) return;
       const result = await api.generatePdf({ templateId: id, data: parseSampleData(sampleJson), output: "url" });
-      setPdfUrl(result.url || "");
+      const nextUrl = result.url || "";
+      setPdfUrl(nextUrl && isApiFileUrl(nextUrl) ? await api.fetchFileBlobUrl(nextUrl) : nextUrl);
       queryClient.invalidateQueries({ queryKey: ["runs"] });
     } catch (err) {
       setError(err instanceof Error ? err.message : "PDF generation failed");

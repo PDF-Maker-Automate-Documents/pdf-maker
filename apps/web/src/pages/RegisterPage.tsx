@@ -31,7 +31,7 @@ export function RegisterPage() {
   }
 
   if (authConfig.isLoading) return <PageSpinner />;
-  if (authConfig.data && !authConfig.data.allowPublicSignup) {
+  if (authConfig.data && !(authConfig.data.canRegister ?? authConfig.data.allowPublicSignup)) {
     return <Navigate to="/login" replace />;
   }
 

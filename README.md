@@ -98,7 +98,7 @@ pnpm dev
 
 The demo login is for local use only. `docker compose up` does not seed the demo user. Run the seed command yourself if you want that account.
 
-Do not put demo credentials or open registration on a public server. After the first real account exists, set `ALLOW_PUBLIC_SIGNUP=false`. See [Self-hosting](docs/self-hosting.md) for production.
+Do not put demo credentials or open registration on a public server. Set `ALLOW_PUBLIC_SIGNUP=false` and `ALLOW_DEMO_USER=false`. An empty closed instance still allows the first register so you can create the owner account. See [Self-hosting](docs/self-hosting.md) for production.
 
 ## API example
 
@@ -108,6 +108,8 @@ curl -X POST http://localhost:4000/v1/pdf \
   -H "content-type: application/json" \
   -d '{"templateId":"...","data":{"customer_name":"Ada"},"output":"url"}'
 ```
+
+If `output` is `url`, fetch the returned local file URL with the same `x-api-key`.
 
 Template placeholders are documented in [Template syntax](docs/template-syntax.md).
 

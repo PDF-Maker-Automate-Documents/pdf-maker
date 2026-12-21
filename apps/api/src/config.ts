@@ -27,6 +27,7 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(16),
   JWT_EXPIRES_IN: z.string().default("7d"),
   ALLOW_PUBLIC_SIGNUP: envBoolean(true),
+  ALLOW_DEMO_USER: envBoolean(true),
   STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
   DATA_DIR: z.string().default("./data"),
   S3_BUCKET: z.string().optional(),
@@ -43,17 +44,24 @@ const envSchema = z.object({
   SMTP_FROM: z.string().optional(),
   PDF_RENDERER: z.enum(["convertapi"]).default("convertapi"),
   CONVERTAPI_SECRET: z.string().optional(),
-  DOCS_DRIVER: z.enum(["google"]).default("google"),
+  DOCS_DRIVER: z.enum(["google", "none"]).default("google"),
   GOOGLE_SERVICE_ACCOUNT_FILE: z.string().optional(),
 });
 
 export type AppConfig = z.infer<typeof envSchema>;
 
 export function loadConfig(overrides: Record<string, string | undefined> = {}): AppConfig {
-  const parsed = envSchema.safeParse({ ...process.env, ...overrides });
+  const source = { ...process.env, ...overrides };
+  const parsed = envSchema.safeParse(source);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`).join("; ");
     throw new Error(`Invalid environment: ${issues}`);
+  }
+  const demoUnset =
+    (overrides.ALLOW_DEMO_USER === undefined || overrides.ALLOW_DEMO_USER === "") &&
+    (process.env.ALLOW_DEMO_USER === undefined || process.env.ALLOW_DEMO_USER === "");
+  if (parsed.data.NODE_ENV === "production" && demoUnset) {
+    return { ...parsed.data, ALLOW_DEMO_USER: false };
   }
   return parsed.data;
 }

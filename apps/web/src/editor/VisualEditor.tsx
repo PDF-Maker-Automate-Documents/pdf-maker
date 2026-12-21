@@ -3,6 +3,7 @@ import suneditor from "suneditor";
 import type SunEditor from "suneditor/src/lib/core";
 import "suneditor/dist/css/suneditor.min.css";
 import { api } from "@/lib/api";
+import { restoreCanonicalFileUrls, rewriteHtmlFileUrls } from "@/lib/files";
 
 export function VisualEditor({
   html,
@@ -14,6 +15,7 @@ export function VisualEditor({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const editorRef = useRef<SunEditor | null>(null);
   const onChangeRef = useRef(onChange);
+  const blobToCanonical = useRef(new Map<string, string>());
   onChangeRef.current = onChange;
 
   useEffect(() => {
@@ -30,25 +32,46 @@ export function VisualEditor({
         ["fullScreen", "codeView"],
       ],
     });
-    editor.onChange = (contents: string) => onChangeRef.current(contents);
+    let ready = false;
+    editor.onChange = (contents: string) => {
+      if (!ready) return;
+      onChangeRef.current(restoreCanonicalFileUrls(contents, blobToCanonical.current));
+    };
     editor.onImageUploadBefore = (files, _info, _core, uploadHandler) => {
       const file = files[0];
       if (!file) return undefined;
       void api
         .uploadImage(file)
-        .then((result) => {
+        .then(async (result) => {
           const uploaded = result.result[0];
+          let displayUrl = uploaded.url;
+          try {
+            displayUrl = await api.fetchFileBlobUrl(uploaded.url);
+            blobToCanonical.current.set(displayUrl, uploaded.url);
+          } catch {
+            displayUrl = uploaded.url;
+          }
           uploadHandler({
-            result: [{ url: uploaded.url, name: uploaded.name, size: uploaded.size }],
+            result: [{ url: displayUrl, name: uploaded.name, size: uploaded.size }],
           });
         })
         .catch((error: Error) => uploadHandler(error.message));
       return undefined;
     };
     editorRef.current = editor;
+    void rewriteHtmlFileUrls(html, blobToCanonical.current).then((rewritten) => {
+      if (editorRef.current && rewritten !== html) {
+        editorRef.current.setContents(rewritten);
+      }
+      ready = true;
+    });
     return () => {
       editor.destroy();
       editorRef.current = null;
+      for (const blobUrl of blobToCanonical.current.keys()) {
+        URL.revokeObjectURL(blobUrl);
+      }
+      blobToCanonical.current.clear();
     };
     // Recreate only on mount; parent remounts via key when switching body/header/footer.
   }, []);

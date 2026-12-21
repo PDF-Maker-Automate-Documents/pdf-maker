@@ -23,4 +23,4 @@ flowchart LR
 
 ## PDF generation
 
-`POST /v1/pdf` loads the template, renders a PDF buffer, stores it through `StorageProvider`, and returns a URL, base64, or binary payload.
+`POST /v1/pdf` loads the template, renders a PDF buffer, stores it through `StorageProvider`, and returns a URL, base64, or binary payload. Local file URLs require the same session or API key as the rest of `/v1`.

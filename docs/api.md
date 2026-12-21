@@ -4,10 +4,12 @@ Interactive docs: `http://localhost:4000/docs`
 
 Authenticate dashboard requests with the `pm_session` cookie or `Authorization: Bearer <token>`. Authenticate integrations with `x-api-key`.
 
+`GET /v1/files/*` uses the same auth. `output: "url"` returns a local file URL; fetch that URL with the session or API key that created it.
+
 ## Auth
 
-- `GET /v1/auth/config` — `{ allowPublicSignup }`
-- `POST /v1/auth/register` `{ email, password, name }` — returns 403 when `ALLOW_PUBLIC_SIGNUP=false`
+- `GET /v1/auth/config` — `{ allowPublicSignup, canRegister }`
+- `POST /v1/auth/register` `{ email, password, name }` — returns 403 when `ALLOW_PUBLIC_SIGNUP=false`, except for the first account on an empty instance
 - `POST /v1/auth/login` `{ email, password }`
 - `POST /v1/auth/logout`
 - `GET /v1/auth/me`
@@ -20,11 +22,14 @@ Authenticate dashboard requests with the `pm_session` cookie or `Authorization: 
 
 ## Templates
 
-- `GET|POST /v1/templates`
+- `GET /v1/templates?limit=&offset=`
+- `POST /v1/templates`
 - `GET|PATCH|DELETE /v1/templates/:id`
 - `POST /v1/templates/preview` — draft HTML preview
 - `POST /v1/templates/:id/preview`
 - `GET /v1/templates/:id/placeholders`
+
+`limit` defaults to 50 and cannot exceed 100. List responses include `{ total, limit, offset }`.
 
 Create an HTML template:
 
@@ -50,8 +55,20 @@ content-type: application/json
 
 `output` may be `url`, `base64`, or `binary`.
 
+## Runs
+
+- `GET /v1/runs?limit=&offset=`
+- `GET /v1/runs/:id`
+
+## Webhooks
+
+- `GET /v1/webhook`
+- `PUT /v1/webhook` `{ url }` — returns a signing `secret` once
+- `DELETE /v1/webhook`
+
+When a run succeeds or fails, the API POSTs `{ event: "run.succeeded" | "run.failed", run }` to the saved URL. The `x-pdfmaker-signature` header is `sha256=` plus an HMAC-SHA256 of the raw body.
+
 ## Other
 
-- `GET /v1/runs`
 - `POST /v1/uploads` multipart image upload
-- `GET /v1/files/*` local stored files
+- `GET /v1/files/*` local stored files; requires a session or API key and returns 404 for files owned by another user

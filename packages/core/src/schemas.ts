@@ -86,8 +86,19 @@ export const generatePdfSchema = z.object({
   output: z.enum(["url", "base64", "binary"]).default("url"),
 });
 
+export const listQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+
+export const webhookSchema = z.object({
+  url: z.string().url(),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type CreateTemplateInput = z.infer<typeof createTemplateSchema>;
 export type UpdateTemplateInput = z.infer<typeof updateTemplateSchema>;
 export type GeneratePdfInput = z.infer<typeof generatePdfSchema>;
+export type ListQuery = z.infer<typeof listQuerySchema>;
+export type WebhookInput = z.infer<typeof webhookSchema>;

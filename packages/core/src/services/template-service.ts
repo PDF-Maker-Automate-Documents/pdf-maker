@@ -1,6 +1,6 @@
 import { NotFoundError, ValidationError } from "../errors.js";
 import type { TemplateRepository } from "../ports/index.js";
-import type { CreateTemplateInput, UpdateTemplateInput } from "../schemas.js";
+import type { CreateTemplateInput, ListQuery, UpdateTemplateInput } from "../schemas.js";
 import {
   DEFAULT_PAGE_SETTINGS,
   type GdocTemplateContent,
@@ -38,8 +38,15 @@ export class TemplateService {
     });
   }
 
-  async list(userId: string): Promise<Template[]> {
-    return this.templates.listByUser(userId);
+  async list(
+    userId: string,
+    page: ListQuery = { limit: 50, offset: 0 },
+  ): Promise<{ templates: Template[]; total: number; limit: number; offset: number }> {
+    const [templates, total] = await Promise.all([
+      this.templates.listByUser(userId, page),
+      this.templates.countByUser(userId),
+    ]);
+    return { templates, total, limit: page.limit, offset: page.offset };
   }
 
   async get(userId: string, id: string): Promise<Template> {

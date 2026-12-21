@@ -1,9 +1,15 @@
-import type { ApiKey, Run, Template, User } from "../types.js";
+import type { ApiKey, ListPage, Run, Template, User } from "../types.js";
 
 export interface UserRepository {
   create(input: { email: string; passwordHash: string; name: string }): Promise<User>;
   findById(id: string): Promise<User | null>;
   findByEmail(email: string): Promise<User | null>;
+  count(): Promise<number>;
+  deleteByEmail(email: string): Promise<boolean>;
+  updateWebhook(
+    userId: string,
+    webhook: { url: string; secret: string } | null,
+  ): Promise<User | null>;
 }
 
 export interface ApiKeyRepository {
@@ -22,12 +28,15 @@ export interface TemplateRepository {
     patch: Partial<Pick<Template, "name" | "html" | "gdoc">>,
   ): Promise<Template | null>;
   findById(id: string, userId: string): Promise<Template | null>;
-  listByUser(userId: string): Promise<Template[]>;
+  listByUser(userId: string, page?: ListPage): Promise<Template[]>;
+  countByUser(userId: string): Promise<number>;
   delete(id: string, userId: string): Promise<boolean>;
 }
 
 export interface RunRepository {
   create(input: Omit<Run, "id" | "createdAt">): Promise<Run>;
   update(id: string, patch: Partial<Omit<Run, "id" | "userId" | "createdAt">>): Promise<Run | null>;
-  listByUser(userId: string, limit?: number): Promise<Run[]>;
+  findById(id: string, userId: string): Promise<Run | null>;
+  listByUser(userId: string, page?: ListPage): Promise<Run[]>;
+  countByUser(userId: string): Promise<number>;
 }

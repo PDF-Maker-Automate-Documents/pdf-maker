@@ -7,6 +7,12 @@ const container = await createContainer(config);
 const email = "demo@example.com";
 const password = "password123";
 
+if (!config.ALLOW_DEMO_USER) {
+  const removed = await container.services.auth.deleteDemoUser();
+  console.log(removed ? `Removed demo user ${email}` : "Demo user is disabled");
+  process.exit(0);
+}
+
 try {
   await container.services.auth.register({ email, password, name: "Demo User" });
   console.log(`Created demo user ${email} / ${password}`);
@@ -17,8 +23,8 @@ try {
 const login = await container.services.auth.login({ email, password });
 const userId = login.user.id;
 
-const existing = await container.services.templates.list(userId);
-if (existing.length === 0) {
+const existing = await container.services.templates.list(userId, { limit: 1, offset: 0 });
+if (existing.total === 0) {
   await container.services.templates.create(userId, {
     type: "html",
     name: "Sample invoice",

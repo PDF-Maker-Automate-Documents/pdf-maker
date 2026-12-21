@@ -113,9 +113,10 @@ Registration is open by default so a first local run can create an account.
 
 On a public server:
 
-1. Register the first real account, or seed only on a private machine.
-2. Set `ALLOW_PUBLIC_SIGNUP=false` and restart the API.
-3. Do not seed `demo@example.com` / `password123`.
-4. Do not leave demo credentials or open registration on a host that anyone can reach.
+1. Set `ALLOW_PUBLIC_SIGNUP=false`. If the database is empty, the first register still succeeds so you can bootstrap the owner account.
+2. After that first account exists, `POST /v1/auth/register` returns 403 and the dashboard hides the Register link.
+3. Set `ALLOW_DEMO_USER=false`. Production defaults this to false when the variable is unset.
+4. Do not seed `demo@example.com` / `password123`. If that account already exists, run `pnpm --filter @pdf-maker/api seed` with `ALLOW_DEMO_USER=false` to remove it.
+5. In production the API also refuses to start without `CONVERTAPI_SECRET`. Set `GOOGLE_SERVICE_ACCOUNT_FILE`, or set `DOCS_DRIVER=none` for HTML-only hosting.
 
-With signup closed, `POST /v1/auth/register` returns 403 and the dashboard hides the Register link. Existing users can still sign in. The seed script talks to the auth service directly, so it still works if you run it yourself.
+Existing users can still sign in after signup is closed.

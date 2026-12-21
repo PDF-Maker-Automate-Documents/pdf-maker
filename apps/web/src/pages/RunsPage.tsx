@@ -9,6 +9,7 @@ import { StatusPill } from "@/components/StatusPill";
 import { TemplateTypeBadge } from "@/components/TemplateTypeBadge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableMessage, TableRow } from "@/components/ui/table";
 import { api } from "@/lib/api";
+import { openAuthedFile } from "@/lib/files";
 import { editorPath } from "@/lib/templates";
 
 export function RunsPage() {
@@ -73,15 +74,14 @@ export function RunsPage() {
                   </TableCell>
                   <TableCell className="max-w-[280px]">
                     {run.fileUrl ? (
-                      <a
-                        href={run.fileUrl}
-                        target="_blank"
-                        rel="noreferrer"
+                      <button
+                        type="button"
+                        onClick={() => void openAuthedFile(run.fileUrl!)}
                         className="inline-flex items-center rounded-md border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-primary hover:opacity-90"
                       >
                         <ExternalLink className="mr-2 h-4 w-4" />
                         Open PDF
-                      </a>
+                      </button>
                     ) : (
                       <p className="truncate text-xs text-gray-500" title={run.error}>
                         {run.error || run.output}

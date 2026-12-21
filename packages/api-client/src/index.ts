@@ -4,6 +4,7 @@ import type {
   LoginInput,
   PublicApiKey,
   PublicUser,
+  PublicWebhook,
   RegisterInput,
   Run,
   Template,
@@ -43,6 +44,15 @@ async function parseResponse(response: Response) {
 }
 
 export function createApiClient(options: ApiClientOptions) {
+  const baseUrl = options.baseUrl.replace(/\/$/, "");
+
+  const authHeaders = () => {
+    const headers = new Headers();
+    const token = options.getToken?.();
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    return headers;
+  };
+
   const request = async (path: string, init: RequestInit = {}) => {
     const headers = new Headers(init.headers);
     const token = options.getToken?.();
@@ -50,7 +60,7 @@ export function createApiClient(options: ApiClientOptions) {
     if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
     }
-    const response = await fetch(`${options.baseUrl.replace(/\/$/, "")}${path}`, {
+    const response = await fetch(`${baseUrl}${path}`, {
       ...init,
       headers,
       credentials: "include",
@@ -58,9 +68,16 @@ export function createApiClient(options: ApiClientOptions) {
     return parseResponse(response);
   };
 
+  const resolveFileUrl = (url: string) => {
+    if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("blob:") || url.startsWith("data:")) {
+      return url;
+    }
+    return `${baseUrl}${url.startsWith("/") ? url : `/${url}`}`;
+  };
+
   return {
     authConfig: () =>
-      request("/v1/auth/config") as Promise<{ allowPublicSignup: boolean }>,
+      request("/v1/auth/config") as Promise<{ allowPublicSignup: boolean; canRegister: boolean }>,
     register: (input: RegisterInput) =>
       request("/v1/auth/register", { method: "POST", body: JSON.stringify(input) }) as Promise<{
         user: PublicUser;
@@ -73,7 +90,13 @@ export function createApiClient(options: ApiClientOptions) {
       }>,
     logout: () => request("/v1/auth/logout", { method: "POST" }),
     me: () => request("/v1/auth/me") as Promise<{ user: PublicUser }>,
-    listTemplates: () => request("/v1/templates") as Promise<{ templates: Template[] }>,
+    listTemplates: (query = "limit=100&offset=0") =>
+      request(`/v1/templates?${query}`) as Promise<{
+        templates: Template[];
+        total: number;
+        limit: number;
+        offset: number;
+      }>,
     getTemplate: (id: string) => request(`/v1/templates/${id}`) as Promise<{ template: Template }>,
     createTemplate: (input: CreateTemplateInput) =>
       request("/v1/templates", { method: "POST", body: JSON.stringify(input) }) as Promise<{ template: Template }>,
@@ -100,7 +123,15 @@ export function createApiClient(options: ApiClientOptions) {
         url?: string;
         base64?: string;
       }>,
-    listRuns: () => request("/v1/runs") as Promise<{ runs: Run[] }>,
+    listRuns: (query = "limit=100&offset=0") =>
+      request(`/v1/runs?${query}`) as Promise<{ runs: Run[]; total: number; limit: number; offset: number }>,
+    getRun: (id: string) => request(`/v1/runs/${id}`) as Promise<{ run: Run }>,
+    getWebhook: () => request("/v1/webhook") as Promise<{ webhook: PublicWebhook }>,
+    setWebhook: (url: string) =>
+      request("/v1/webhook", { method: "PUT", body: JSON.stringify({ url }) }) as Promise<{
+        webhook: PublicWebhook & { secret: string };
+      }>,
+    deleteWebhook: () => request("/v1/webhook", { method: "DELETE" }),
     listApiKeys: () => request("/v1/api-keys") as Promise<{ keys: PublicApiKey[] }>,
     createApiKey: (name: string) =>
       request("/v1/api-keys", { method: "POST", body: JSON.stringify({ name }) }) as Promise<{
@@ -114,6 +145,30 @@ export function createApiClient(options: ApiClientOptions) {
       return request("/v1/uploads", { method: "POST", body: form }) as Promise<{
         result: Array<{ url: string; name: string; size: number }>;
       }>;
+    },
+    fetchFileBlob: async (url: string) => {
+      const resolved = resolveFileUrl(url);
+      const headers = resolved.includes("/v1/files/") ? authHeaders() : new Headers();
+      const response = await fetch(resolved, {
+        headers,
+        credentials: "include",
+      });
+      if (!response.ok) {
+        throw new ApiError("Could not load file", response.status);
+      }
+      return response.blob();
+    },
+    fetchFileBlobUrl: async (url: string) => {
+      const resolved = resolveFileUrl(url);
+      const headers = resolved.includes("/v1/files/") ? authHeaders() : new Headers();
+      const response = await fetch(resolved, {
+        headers,
+        credentials: "include",
+      });
+      if (!response.ok) {
+        throw new ApiError("Could not load file", response.status);
+      }
+      return URL.createObjectURL(await response.blob());
     },
   };
 }

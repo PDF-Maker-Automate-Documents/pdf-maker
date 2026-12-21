@@ -12,9 +12,23 @@ export interface User {
   email: string;
   passwordHash: string;
   name: string;
+  webhookUrl?: string | null;
+  webhookSecret?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
+
+export interface ListPage {
+  limit: number;
+  offset: number;
+}
+
+export interface PublicWebhook {
+  url: string | null;
+  hasSecret: boolean;
+}
+
+export const DEMO_USER_EMAIL = "demo@example.com";
 
 export interface PublicUser {
   id: string;

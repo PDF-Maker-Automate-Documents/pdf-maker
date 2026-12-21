@@ -1,7 +1,11 @@
 import { ConflictError, UnauthorizedError, ValidationError } from "../errors.js";
 import type { AuthProvider, EmailProvider, UserRepository } from "../ports/index.js";
 import type { LoginInput, RegisterInput } from "../schemas.js";
-import type { Principal, PublicUser, User } from "../types.js";
+import { DEMO_USER_EMAIL, type Principal, type PublicUser, type User } from "../types.js";
+
+export interface AuthServiceOptions {
+  allowDemoUser?: boolean;
+}
 
 function toPublicUser(user: User): PublicUser {
   return { id: user.id, email: user.email, name: user.name };
@@ -12,7 +16,16 @@ export class AuthService {
     private readonly users: UserRepository,
     private readonly auth: AuthProvider,
     private readonly email: EmailProvider,
+    private readonly options: AuthServiceOptions = {},
   ) {}
+
+  async userCount(): Promise<number> {
+    return this.users.count();
+  }
+
+  async deleteDemoUser(): Promise<boolean> {
+    return this.users.deleteByEmail(DEMO_USER_EMAIL);
+  }
 
   async register(input: RegisterInput): Promise<{ user: PublicUser; token: string }> {
     const email = input.email.trim().toLowerCase();
@@ -43,6 +56,9 @@ export class AuthService {
 
   async login(input: LoginInput): Promise<{ user: PublicUser; token: string }> {
     const email = input.email.trim().toLowerCase();
+    if (this.options.allowDemoUser === false && email === DEMO_USER_EMAIL) {
+      throw new UnauthorizedError("Invalid email or password");
+    }
     const user = await this.users.findByEmail(email);
     if (!user) {
       throw new UnauthorizedError("Invalid email or password");

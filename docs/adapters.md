@@ -9,7 +9,9 @@ Swap infrastructure by changing env vars and, if needed, registering a new packa
 | Storage | `STORAGE_DRIVER` | `local`, `s3` |
 | Email | `EMAIL_DRIVER` | `console`, `smtp` |
 | HTML to PDF | `PDF_RENDERER` | `convertapi` |
-| Google Docs | `DOCS_DRIVER` | `google` |
+| Google Docs | `DOCS_DRIVER` | `google`, `none` |
+
+The API reads `PDF_RENDERER` and `DOCS_DRIVER` at startup. In production it refuses to start when `PDF_RENDERER=convertapi` has no `CONVERTAPI_SECRET`, or when `DOCS_DRIVER=google` has no readable `GOOGLE_SERVICE_ACCOUNT_FILE`. Use `DOCS_DRIVER=none` for an HTML-only production instance.
 
 ## Add your own storage, auth, or email provider
 

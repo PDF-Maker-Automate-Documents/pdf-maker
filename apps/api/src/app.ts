@@ -9,14 +9,18 @@ import multer from "multer";
 import swaggerUi from "swagger-ui-express";
 import {
   ForbiddenError,
+  NotFoundError,
   ValidationError,
   createApiKeySchema,
   createTemplateSchema,
+  fileKeyOwnedByUser,
   generatePdfSchema,
+  listQuerySchema,
   loginSchema,
   previewDraftSchema,
   registerSchema,
   updateTemplateSchema,
+  webhookSchema,
 } from "@pdf-maker/core";
 import type { AppContainer } from "./container.js";
 import { asyncHandler, errorHandler, requireAuth, type AuthedRequest } from "./http.js";
@@ -41,6 +45,14 @@ function parseBody<T>(schema: { parse: (value: unknown) => T }, body: unknown): 
   }
 }
 
+function parseQuery<T>(schema: { parse: (value: unknown) => T }, query: unknown): T {
+  try {
+    return schema.parse(query);
+  } catch (error) {
+    throw new ValidationError("Invalid query", error);
+  }
+}
+
 function sessionCookie(_token: string) {
   return {
     httpOnly: true,
@@ -49,6 +61,19 @@ function sessionCookie(_token: string) {
     maxAge: 7 * 24 * 60 * 60 * 1000,
     path: "/",
   };
+}
+
+function contentTypeForKey(key: string): string {
+  if (key.endsWith(".pdf")) return "application/pdf";
+  if (key.endsWith(".png")) return "image/png";
+  if (key.endsWith(".webp")) return "image/webp";
+  if (key.endsWith(".gif")) return "image/gif";
+  return "image/jpeg";
+}
+
+async function canRegister(container: AppContainer): Promise<boolean> {
+  if (container.config.ALLOW_PUBLIC_SIGNUP) return true;
+  return (await container.services.auth.userCount()) === 0;
 }
 
 export function createApp(container: AppContainer) {
@@ -82,14 +107,21 @@ export function createApp(container: AppContainer) {
     res.json(buildOpenApiDocument());
   });
 
-  app.get("/v1/auth/config", (_req, res) => {
-    res.json({ success: true, allowPublicSignup: container.config.ALLOW_PUBLIC_SIGNUP });
-  });
+  app.get(
+    "/v1/auth/config",
+    asyncHandler(async (_req, res) => {
+      res.json({
+        success: true,
+        allowPublicSignup: container.config.ALLOW_PUBLIC_SIGNUP,
+        canRegister: await canRegister(container),
+      });
+    }),
+  );
 
   app.post(
     "/v1/auth/register",
     asyncHandler(async (req, res) => {
-      if (!container.config.ALLOW_PUBLIC_SIGNUP) {
+      if (!(await canRegister(container))) {
         throw new ForbiddenError("Public signup is disabled");
       }
       const result = await container.services.auth.register(parseBody(registerSchema, req.body));
@@ -153,8 +185,9 @@ export function createApp(container: AppContainer) {
     "/v1/templates",
     auth,
     asyncHandler(async (req: AuthedRequest, res) => {
-      const templates = await container.services.templates.list(req.principal!.userId);
-      res.json({ success: true, templates });
+      const page = parseQuery(listQuerySchema, req.query);
+      const result = await container.services.templates.list(req.principal!.userId, page);
+      res.json({ success: true, ...result });
     }),
   );
 
@@ -204,9 +237,9 @@ export function createApp(container: AppContainer) {
   app.post(
     "/v1/templates/preview",
     auth,
-    asyncHandler(async (req, res) => {
+    asyncHandler(async (req: AuthedRequest, res) => {
       const body = parseBody(previewDraftSchema, req.body);
-      const html = await container.services.pdf.previewDraft(body);
+      const html = await container.services.pdf.previewDraft(req.principal!.userId, body);
       if (String(req.query.format || "") === "json") {
         res.json({ success: true, html });
         return;
@@ -266,8 +299,46 @@ export function createApp(container: AppContainer) {
     "/v1/runs",
     auth,
     asyncHandler(async (req: AuthedRequest, res) => {
-      const runs = await container.services.pdf.listRuns(req.principal!.userId);
-      res.json({ success: true, runs });
+      const page = parseQuery(listQuerySchema, req.query);
+      const result = await container.services.pdf.listRuns(req.principal!.userId, page);
+      res.json({ success: true, ...result });
+    }),
+  );
+
+  app.get(
+    "/v1/runs/:id",
+    auth,
+    asyncHandler(async (req: AuthedRequest, res) => {
+      const run = await container.services.pdf.getRun(req.principal!.userId, param(req.params.id));
+      res.json({ success: true, run });
+    }),
+  );
+
+  app.get(
+    "/v1/webhook",
+    auth,
+    asyncHandler(async (req: AuthedRequest, res) => {
+      const webhook = await container.services.webhooks.get(req.principal!.userId);
+      res.json({ success: true, webhook });
+    }),
+  );
+
+  app.put(
+    "/v1/webhook",
+    auth,
+    asyncHandler(async (req: AuthedRequest, res) => {
+      const body = parseBody(webhookSchema, req.body);
+      const webhook = await container.services.webhooks.set(req.principal!.userId, body.url);
+      res.json({ success: true, webhook });
+    }),
+  );
+
+  app.delete(
+    "/v1/webhook",
+    auth,
+    asyncHandler(async (req: AuthedRequest, res) => {
+      await container.services.webhooks.clear(req.principal!.userId);
+      res.json({ success: true });
     }),
   );
 
@@ -293,24 +364,18 @@ export function createApp(container: AppContainer) {
 
   app.get(
     "/v1/files/*key",
-    asyncHandler(async (req, res) => {
+    auth,
+    asyncHandler(async (req: AuthedRequest, res) => {
       const raw = req.params.key;
       const key = Array.isArray(raw) ? raw.join("/") : String(raw || "");
+      if (!fileKeyOwnedByUser(key, req.principal!.userId)) {
+        throw new NotFoundError("File not found");
+      }
       const body = await container.storage.get(key);
       if (!body) {
-        res.status(404).json({ success: false, message: "File not found" });
-        return;
+        throw new NotFoundError("File not found");
       }
-      const contentType = key.endsWith(".pdf")
-        ? "application/pdf"
-        : key.endsWith(".png")
-          ? "image/png"
-          : key.endsWith(".webp")
-            ? "image/webp"
-            : key.endsWith(".gif")
-              ? "image/gif"
-              : "image/jpeg";
-      res.setHeader("Content-Type", contentType);
+      res.setHeader("Content-Type", contentTypeForKey(key));
       res.send(body);
     }),
   );

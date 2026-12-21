@@ -2,6 +2,7 @@ import mongoose, { Schema } from "mongoose";
 import type {
   ApiKey,
   ApiKeyRepository,
+  ListPage,
   Run,
   RunRepository,
   Template,
@@ -15,6 +16,8 @@ const userSchema = new Schema(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true },
     name: { type: String, required: true },
+    webhookUrl: { type: String, default: null },
+    webhookSecret: { type: String, default: null },
   },
   { timestamps: true },
 );
@@ -61,12 +64,21 @@ function getModel(name: string, schema: Schema) {
 
 type Doc = Record<string, any>;
 
+function pageOrDefault(page?: ListPage, fallbackLimit = 50): ListPage {
+  return {
+    limit: page?.limit ?? fallbackLimit,
+    offset: page?.offset ?? 0,
+  };
+}
+
 function toUser(doc: Doc): User {
   return {
     id: String(doc._id),
     email: doc.email,
     passwordHash: doc.passwordHash,
     name: doc.name,
+    webhookUrl: doc.webhookUrl ?? null,
+    webhookSecret: doc.webhookSecret ?? null,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
   };
@@ -139,6 +151,30 @@ export class MongoUserRepository implements UserRepository {
     const doc = (await this.Model.findOne({ email: email.toLowerCase() }).lean()) as Doc | null;
     return doc ? toUser(doc) : null;
   }
+
+  async count(): Promise<number> {
+    return this.Model.countDocuments();
+  }
+
+  async deleteByEmail(email: string): Promise<boolean> {
+    const result = await this.Model.deleteOne({ email: email.toLowerCase() });
+    return result.deletedCount > 0;
+  }
+
+  async updateWebhook(
+    userId: string,
+    webhook: { url: string; secret: string } | null,
+  ): Promise<User | null> {
+    if (!mongoose.isValidObjectId(userId)) return null;
+    const doc = (await this.Model.findByIdAndUpdate(
+      userId,
+      webhook
+        ? { webhookUrl: webhook.url, webhookSecret: webhook.secret }
+        : { webhookUrl: null, webhookSecret: null },
+      { new: true },
+    ).lean()) as Doc | null;
+    return doc ? toUser(doc) : null;
+  }
 }
 
 export class MongoApiKeyRepository implements ApiKeyRepository {
@@ -195,9 +231,14 @@ export class MongoTemplateRepository implements TemplateRepository {
     return doc ? toTemplate(doc) : null;
   }
 
-  async listByUser(userId: string): Promise<Template[]> {
-    const docs = (await this.Model.find({ userId }).sort({ updatedAt: -1 }).lean()) as Doc[];
+  async listByUser(userId: string, page?: ListPage): Promise<Template[]> {
+    const { limit, offset } = pageOrDefault(page, 50);
+    const docs = (await this.Model.find({ userId }).sort({ updatedAt: -1 }).skip(offset).limit(limit).lean()) as Doc[];
     return docs.map(toTemplate);
+  }
+
+  async countByUser(userId: string): Promise<number> {
+    return this.Model.countDocuments({ userId });
   }
 
   async delete(id: string, userId: string): Promise<boolean> {
@@ -221,9 +262,20 @@ export class MongoRunRepository implements RunRepository {
     return doc ? toRun(doc) : null;
   }
 
-  async listByUser(userId: string, limit = 50): Promise<Run[]> {
-    const docs = (await this.Model.find({ userId }).sort({ createdAt: -1 }).limit(limit).lean()) as Doc[];
+  async findById(id: string, userId: string): Promise<Run | null> {
+    if (!mongoose.isValidObjectId(id)) return null;
+    const doc = (await this.Model.findOne({ _id: id, userId }).lean()) as Doc | null;
+    return doc ? toRun(doc) : null;
+  }
+
+  async listByUser(userId: string, page?: ListPage): Promise<Run[]> {
+    const { limit, offset } = pageOrDefault(page, 50);
+    const docs = (await this.Model.find({ userId }).sort({ createdAt: -1 }).skip(offset).limit(limit).lean()) as Doc[];
     return docs.map(toRun);
+  }
+
+  async countByUser(userId: string): Promise<number> {
+    return this.Model.countDocuments({ userId });
   }
 }
 

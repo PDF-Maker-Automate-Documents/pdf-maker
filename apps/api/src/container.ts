@@ -1,9 +1,11 @@
+import { accessSync, constants } from "node:fs";
 import { resolve } from "node:path";
 import {
   ApiKeyService,
   AuthService,
   PdfService,
   TemplateService,
+  WebhookService,
   type DocsProvider,
   type EmailProvider,
   type PdfRenderer,
@@ -19,6 +21,7 @@ import { createLocalStorage } from "@pdf-maker/storage-local";
 import { createS3Storage } from "@pdf-maker/storage-s3";
 import { createHtmlRenderPipeline } from "@pdf-maker/template-engine";
 import type { AppConfig } from "./config.js";
+import { webhookSigner, webhookTransport } from "./webhooks.js";
 
 export interface AppContainer {
   config: AppConfig;
@@ -29,17 +32,47 @@ export interface AppContainer {
     apiKeys: ApiKeyService;
     templates: TemplateService;
     pdf: PdfService;
+    webhooks: WebhookService;
   };
+}
+
+export function assertAdapterConfig(config: AppConfig): void {
+  if (config.STORAGE_DRIVER === "s3" && (!config.S3_BUCKET || !config.S3_REGION)) {
+    throw new Error("S3_BUCKET and S3_REGION are required when STORAGE_DRIVER=s3");
+  }
+  if (config.EMAIL_DRIVER === "smtp" && (!config.SMTP_HOST || !config.SMTP_FROM)) {
+    throw new Error("SMTP_HOST and SMTP_FROM are required when EMAIL_DRIVER=smtp");
+  }
+  if (config.PDF_RENDERER !== "convertapi") {
+    throw new Error(`Unsupported PDF_RENDERER: ${config.PDF_RENDERER}`);
+  }
+  if (config.DOCS_DRIVER !== "google" && config.DOCS_DRIVER !== "none") {
+    throw new Error(`Unsupported DOCS_DRIVER: ${config.DOCS_DRIVER}`);
+  }
+  if (config.NODE_ENV !== "production") return;
+
+  if (config.PDF_RENDERER === "convertapi" && !config.CONVERTAPI_SECRET) {
+    throw new Error("CONVERTAPI_SECRET is required in production when PDF_RENDERER=convertapi");
+  }
+  if (config.DOCS_DRIVER === "google") {
+    if (!config.GOOGLE_SERVICE_ACCOUNT_FILE) {
+      throw new Error("GOOGLE_SERVICE_ACCOUNT_FILE is required in production when DOCS_DRIVER=google");
+    }
+    try {
+      accessSync(config.GOOGLE_SERVICE_ACCOUNT_FILE, constants.R_OK);
+    } catch {
+      throw new Error(
+        `GOOGLE_SERVICE_ACCOUNT_FILE is not readable: ${config.GOOGLE_SERVICE_ACCOUNT_FILE}`,
+      );
+    }
+  }
 }
 
 function createStorage(config: AppConfig): StorageProvider {
   if (config.STORAGE_DRIVER === "s3") {
-    if (!config.S3_BUCKET || !config.S3_REGION) {
-      throw new Error("S3_BUCKET and S3_REGION are required when STORAGE_DRIVER=s3");
-    }
     return createS3Storage({
-      bucket: config.S3_BUCKET,
-      region: config.S3_REGION,
+      bucket: config.S3_BUCKET!,
+      region: config.S3_REGION!,
       endpoint: config.S3_ENDPOINT,
       accessKeyId: config.S3_ACCESS_KEY_ID,
       secretAccessKey: config.S3_SECRET_ACCESS_KEY,
@@ -54,41 +87,49 @@ function createStorage(config: AppConfig): StorageProvider {
 
 function createEmail(config: AppConfig): EmailProvider {
   if (config.EMAIL_DRIVER === "smtp") {
-    if (!config.SMTP_HOST || !config.SMTP_FROM) {
-      throw new Error("SMTP_HOST and SMTP_FROM are required when EMAIL_DRIVER=smtp");
-    }
     return createSmtpEmail({
-      host: config.SMTP_HOST,
+      host: config.SMTP_HOST!,
       port: config.SMTP_PORT ?? 587,
       user: config.SMTP_USER,
       pass: config.SMTP_PASS,
-      from: config.SMTP_FROM,
+      from: config.SMTP_FROM!,
     });
   }
   return createConsoleEmail();
 }
 
 function createRenderer(config: AppConfig): PdfRenderer {
-  return createConvertApiRenderer({ secret: config.CONVERTAPI_SECRET || "" });
+  if (config.PDF_RENDERER === "convertapi") {
+    return createConvertApiRenderer({ secret: config.CONVERTAPI_SECRET || "" });
+  }
+  throw new Error(`Unsupported PDF_RENDERER: ${config.PDF_RENDERER}`);
 }
 
 function createDocs(config: AppConfig): DocsProvider {
-  if (config.GOOGLE_SERVICE_ACCOUNT_FILE) {
-    return createGoogleDocsProvider({ serviceAccountFile: config.GOOGLE_SERVICE_ACCOUNT_FILE });
+  if (config.DOCS_DRIVER === "none") {
+    return new UnconfiguredDocsProvider();
   }
-  return new UnconfiguredDocsProvider();
+  if (config.DOCS_DRIVER === "google") {
+    if (config.GOOGLE_SERVICE_ACCOUNT_FILE) {
+      return createGoogleDocsProvider({ serviceAccountFile: config.GOOGLE_SERVICE_ACCOUNT_FILE });
+    }
+    return new UnconfiguredDocsProvider();
+  }
+  throw new Error(`Unsupported DOCS_DRIVER: ${config.DOCS_DRIVER}`);
 }
 
 export async function createContainer(config: AppConfig): Promise<AppContainer> {
   if (config.DATABASE_DRIVER !== "mongo") {
     throw new Error(`Unsupported DATABASE_DRIVER: ${config.DATABASE_DRIVER}`);
   }
+  assertAdapterConfig(config);
   await connectMongo(config.MONGODB_URI);
   const repos = createMongoRepositories();
   const auth = createLocalAuth({ jwtSecret: config.JWT_SECRET, expiresIn: config.JWT_EXPIRES_IN });
   const storage = createStorage(config);
   const email = createEmail(config);
   const templates = new TemplateService(repos.templates);
+  const webhooks = new WebhookService(repos.users, webhookSigner, webhookTransport);
   const pdf = new PdfService(
     templates,
     repos.runs,
@@ -96,6 +137,9 @@ export async function createContainer(config: AppConfig): Promise<AppContainer> 
     createDocs(config),
     storage,
     createHtmlRenderPipeline(),
+    {
+      onRunComplete: (userId, run) => webhooks.dispatch(userId, run),
+    },
   );
 
   return {
@@ -103,10 +147,11 @@ export async function createContainer(config: AppConfig): Promise<AppContainer> 
     auth,
     storage,
     services: {
-      auth: new AuthService(repos.users, auth, email),
+      auth: new AuthService(repos.users, auth, email, { allowDemoUser: config.ALLOW_DEMO_USER }),
       apiKeys: new ApiKeyService(repos.apiKeys, auth),
       templates,
       pdf,
+      webhooks,
     },
   };
 }

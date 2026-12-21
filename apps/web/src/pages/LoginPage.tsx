@@ -8,7 +8,7 @@ import { useAuthConfig } from "./useAuthConfig";
 export function LoginPage() {
   const navigate = useNavigate();
   const authConfig = useAuthConfig();
-  const allowPublicSignup = authConfig.data?.allowPublicSignup !== false;
+  const canRegister = authConfig.data?.canRegister ?? authConfig.data?.allowPublicSignup !== false;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -34,7 +34,7 @@ export function LoginPage() {
       title="Sign In"
       mobileSuffix="to continue"
       subtitle={
-        allowPublicSignup ? (
+        canRegister ? (
           <>
             Don't have an account?{" "}
             <Link to="/register" className="text-primary hover:underline">

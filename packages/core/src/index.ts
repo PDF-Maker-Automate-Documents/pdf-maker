@@ -7,6 +7,13 @@ export { ApiKeyService } from "./services/api-key-service.js";
 export { TemplateService } from "./services/template-service.js";
 export {
   PdfService,
+  fileKeyOwnedByUser,
   type HtmlRenderPipeline,
   type GeneratePdfResult,
+  type PdfServiceOptions,
 } from "./services/pdf-service.js";
+export {
+  WebhookService,
+  type WebhookSigner,
+  type WebhookTransport,
+} from "./services/webhook-service.js";

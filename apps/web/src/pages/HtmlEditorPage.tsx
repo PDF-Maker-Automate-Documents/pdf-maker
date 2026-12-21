@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { HtmlTemplateContent, PageSettings } from "@pdf-maker/core";
 import { PageSpinner } from "@/components/Spinner";
 import { api } from "@/lib/api";
+import { isApiFileUrl } from "@/lib/files";
 import { cn } from "@/lib/utils";
 import { CodeEditor } from "@/editor/CodeEditor";
 import { EditorTabs, EditorToolbar, type SaveStatus } from "@/editor/EditorToolbar";
@@ -131,7 +132,8 @@ export function HtmlEditorPage() {
     try {
       if (!(await save())) return;
       const result = await api.generatePdf({ templateId: id, data: parseSampleData(jsonText), output: "url" });
-      setPdfUrl(result.url || "");
+      const nextUrl = result.url || "";
+      setPdfUrl(nextUrl && isApiFileUrl(nextUrl) ? await api.fetchFileBlobUrl(nextUrl) : nextUrl);
       queryClient.invalidateQueries({ queryKey: ["runs"] });
     } catch (err) {
       setError(err instanceof Error ? err.message : "PDF generation failed");
