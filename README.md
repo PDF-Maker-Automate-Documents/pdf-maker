@@ -14,6 +14,7 @@ This repo is a TypeScript monorepo:
 pnpm install
 pnpm setup
 # edit .env: JWT_SECRET, CONVERTAPI_SECRET, optional Google service account path
+# For local MongoDB only:
 docker compose up -d mongo
 pnpm --filter @pdf-maker/api seed
 pnpm dev

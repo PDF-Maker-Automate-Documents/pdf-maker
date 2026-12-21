@@ -1,21 +1,44 @@
 import { FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import type { TemplateType } from "@pdf-maker/core";
+import { CircleCheck, FileCode, FileText, Sparkles } from "lucide-react";
+import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
+import { editorPath } from "@/lib/templates";
+import { cn } from "@/lib/utils";
+
+const sources: Array<{ type: TemplateType; title: string; description: string; icon: typeof FileText }> = [
+  {
+    type: "html",
+    title: "WYSIWYG HTML",
+    description: "Design in a visual editor with HTML, CSS, header and footer, and {{placeholders}} filled from JSON.",
+    icon: FileCode,
+  },
+  {
+    type: "gdoc",
+    title: "Google Doc",
+    description: "Use an existing Google Doc as the template. Placeholders in the doc are replaced with your data.",
+    icon: FileText,
+  },
+];
 
 export function NewTemplatePage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [name, setName] = useState("Untitled template");
-  const [type, setType] = useState<"html" | "gdoc">("html");
+  const [type, setType] = useState<TemplateType>("html");
   const [googleDocId, setGoogleDocId] = useState("");
   const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError("");
+    setPending(true);
     try {
       const created =
         type === "html"
@@ -25,43 +48,71 @@ export function NewTemplatePage() {
               name,
               gdoc: { googleDocId: extractDocId(googleDocId), sampleData: {} },
             });
-      navigate(type === "html" ? `/templates/${created.template.id}/html` : `/templates/${created.template.id}/gdoc`);
+      queryClient.invalidateQueries({ queryKey: ["templates"] });
+      navigate(editorPath(created.template));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create template");
+    } finally {
+      setPending(false);
     }
   }
 
   return (
-    <div className="p-8">
-      <Card className="max-w-xl">
-        <CardHeader>
-          <CardTitle>New template</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form className="space-y-4" onSubmit={onSubmit}>
-            <div className="space-y-2">
-              <Label>Name</Label>
-              <Input value={name} onChange={(e) => setName(e.target.value)} required />
-            </div>
-            <div className="flex gap-2">
-              <Button type="button" variant={type === "html" ? "default" : "outline"} onClick={() => setType("html")}>
-                WYSIWYG HTML
-              </Button>
-              <Button type="button" variant={type === "gdoc" ? "default" : "outline"} onClick={() => setType("gdoc")}>
-                Google Doc
-              </Button>
-            </div>
-            {type === "gdoc" && (
-              <div className="space-y-2">
-                <Label>Google Doc URL or ID</Label>
-                <Input value={googleDocId} onChange={(e) => setGoogleDocId(e.target.value)} required />
-              </div>
-            )}
-            {error && <p className="text-sm text-destructive">{error}</p>}
-            <Button type="submit">Create</Button>
-          </form>
-        </CardContent>
-      </Card>
+    <div className="bg-white pb-10">
+      <PageHeader title="Create a template" description="Pick a source, name your template and start designing." />
+      <form className="max-w-3xl space-y-6 px-4 md:px-6" onSubmit={onSubmit}>
+        <div className="space-y-2">
+          <Label>Template source</Label>
+          <div className="grid gap-4 md:grid-cols-2">
+            {sources.map((source) => {
+              const selected = type === source.type;
+              return (
+                <button
+                  key={source.type}
+                  type="button"
+                  onClick={() => setType(source.type)}
+                  className={cn(
+                    "relative flex flex-col rounded-lg border-2 p-5 text-left transition-all hover:shadow-md",
+                    selected ? "border-primary bg-blue-50" : "border-gray-200 bg-white hover:border-gray-300",
+                  )}
+                >
+                  {selected && <CircleCheck className="absolute right-4 top-4 h-5 w-5 text-primary" />}
+                  <div className="flex w-fit items-center rounded-lg bg-gray-800 p-2">
+                    <source.icon className="h-5 w-5 text-white" />
+                  </div>
+                  <h3 className="mt-4 text-sm font-bold text-gray-800">{source.title}</h3>
+                  <p className="mt-1 text-xs text-gray-600">{source.description}</p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="name">Template name</Label>
+          <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required />
+        </div>
+
+        {type === "gdoc" && (
+          <div className="space-y-2">
+            <Label htmlFor="gdoc">Google Doc URL or ID</Label>
+            <Input
+              id="gdoc"
+              placeholder="https://docs.google.com/document/d/..."
+              value={googleDocId}
+              onChange={(e) => setGoogleDocId(e.target.value)}
+              required
+            />
+            <p className="text-xs text-gray-500">Share the doc with your service account email first.</p>
+          </div>
+        )}
+
+        {error && <p className="text-sm text-destructive">{error}</p>}
+        <Button type="submit" disabled={pending} className="w-full md:w-[210px]">
+          <Sparkles className="h-4 w-4" />
+          {pending ? "Creating..." : "Create Template"}
+        </Button>
+      </form>
     </div>
   );
 }

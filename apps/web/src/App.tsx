@@ -11,6 +11,7 @@ import { HtmlEditorPage } from "./pages/HtmlEditorPage";
 import { GdocEditorPage } from "./pages/GdocEditorPage";
 import { ApiKeysPage } from "./pages/ApiKeysPage";
 import { RunsPage } from "./pages/RunsPage";
+import { PageSpinner } from "./components/Spinner";
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const me = useQuery({
@@ -21,7 +22,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
   });
 
   if (!getToken()) return <Navigate to="/login" replace />;
-  if (me.isLoading) return <div className="p-8 text-sm text-muted-foreground">Loading…</div>;
+  if (me.isLoading) return <PageSpinner />;
   if (me.isError) return <Navigate to="/login" replace />;
   return <>{children}</>;
 }
@@ -41,11 +42,25 @@ export default function App() {
       >
         <Route index element={<TemplatesPage />} />
         <Route path="templates/new" element={<NewTemplatePage />} />
-        <Route path="templates/:id/html" element={<HtmlEditorPage />} />
-        <Route path="templates/:id/gdoc" element={<GdocEditorPage />} />
         <Route path="api-keys" element={<ApiKeysPage />} />
         <Route path="runs" element={<RunsPage />} />
       </Route>
+      <Route
+        path="/templates/:id/html"
+        element={
+          <RequireAuth>
+            <HtmlEditorPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/templates/:id/gdoc"
+        element={
+          <RequireAuth>
+            <GdocEditorPage />
+          </RequireAuth>
+        }
+      />
     </Routes>
   );
 }
