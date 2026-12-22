@@ -10,8 +10,8 @@
 <br/>
 
 <div align="center">
-  <a href="https://github.com/PDF-Maker-Automate-Documents/pdf-maker-opensource/stargazers"><img alt="GitHub Repo stars" src="https://img.shields.io/github/stars/PDF-Maker-Automate-Documents/pdf-maker-opensource"></a>
-  <a href="https://github.com/PDF-Maker-Automate-Documents/pdf-maker-opensource/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-blue"></a>
+  <a href="https://github.com/PDF-Maker-Automate-Documents/pdf-maker/stargazers"><img alt="GitHub Repo stars" src="https://img.shields.io/github/stars/PDF-Maker-Automate-Documents/pdf-maker"></a>
+  <a href="https://github.com/PDF-Maker-Automate-Documents/pdf-maker/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </div>
 
 <br/>

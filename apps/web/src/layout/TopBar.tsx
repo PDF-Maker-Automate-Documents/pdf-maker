@@ -18,8 +18,8 @@ const crumbsByPath: Record<string, Crumb[]> = {
 };
 
 const DEFAULT_DOCS_URL =
-  "https://github.com/PDF-Maker-Automate-Documents/pdf-maker-opensource/tree/main/docs";
-const DEFAULT_GITHUB_URL = "https://github.com/PDF-Maker-Automate-Documents/pdf-maker-opensource";
+  "https://github.com/PDF-Maker-Automate-Documents/pdf-maker/tree/main/docs";
+const DEFAULT_GITHUB_URL = "https://github.com/PDF-Maker-Automate-Documents/pdf-maker";
 
 const externalLinks = [
   { href: import.meta.env.VITE_DOCS_URL || DEFAULT_DOCS_URL, label: "Help & Docs", icon: BookOpen },
