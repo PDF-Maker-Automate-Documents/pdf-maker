@@ -1,5 +1,7 @@
 # Self-hosting
 
+Platform deploys: [Vercel](deploy-vercel.md) and [Railway](deploy-railway.md).
+
 ## Local
 
 ```bash
@@ -49,7 +51,7 @@ Never commit `.env`, PEM files, or service-account JSON. CI runs gitleaks.
 
 ## Production
 
-The local recipe is not enough for a public server.
+The local recipe is not enough for a public server. For hosted platforms, follow [Deploy on Vercel](deploy-vercel.md) or [Deploy on Railway](deploy-railway.md).
 
 ### Secrets and URLs
 

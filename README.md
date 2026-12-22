@@ -44,6 +44,13 @@ This repo is a TypeScript monorepo:
 
 Use this repository when you want to self-host. Use the hosted product when you want managed infrastructure and the no-code integrations.
 
+## Deploy
+
+- [Deploy on Vercel](docs/deploy-vercel.md) — one Vercel project for the dashboard and API. Needs MongoDB Atlas and S3.
+- [Deploy on Railway](docs/deploy-railway.md) — MongoDB, API, and web as three Railway services.
+
+Those guides are the source of truth for platform settings, env vars, and first-boot checks.
+
 ## First run
 
 Requirements: Node.js 20+, pnpm 10, and Docker if you want a local MongoDB.
@@ -121,6 +128,8 @@ Template placeholders are documented in [Template syntax](docs/template-syntax.m
 - [Template syntax](docs/template-syntax.md)
 - [Google Docs setup](docs/google-docs.md)
 - [Self-hosting](docs/self-hosting.md)
+- [Deploy on Vercel](docs/deploy-vercel.md)
+- [Deploy on Railway](docs/deploy-railway.md)
 - [Agent guide](AGENTS.md)
 
 ## License

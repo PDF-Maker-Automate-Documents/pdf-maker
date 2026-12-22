@@ -14,7 +14,7 @@ Open-source PDF Maker: Google Docs templates and WYSIWYG HTML templates rendered
 - `packages/template-engine` — Nunjucks, QR/barcode/chart filters, preview HTML.
 - `packages/providers/*` — swappable adapters (mongo, storage, auth, email, ConvertAPI, Google Docs).
 - `packages/api-client` — typed fetch client used by the web app.
-- `docs/` — architecture, adapters, API, template syntax, Google Docs setup, self-hosting.
+- `docs/` — architecture, adapters, API, template syntax, Google Docs setup, self-hosting, Vercel deploy, Railway deploy.
 
 ## Commands
 
@@ -57,6 +57,15 @@ pnpm build
 1. Add a route in `apps/web/src/App.tsx`.
 2. Use shadcn components from `apps/web/src/components/ui`.
 3. Call the API only through `@pdf-maker/api-client`.
+
+## Deploy
+
+If the user asks to deploy this project:
+
+- Vercel: follow [docs/deploy-vercel.md](docs/deploy-vercel.md).
+- Railway: follow [docs/deploy-railway.md](docs/deploy-railway.md).
+
+Those guides list the platform settings, env vars, and first-boot checks. Do not invent secrets, domains, or a Railway template URL. Do not add one-click deploy buttons unless the user asks for them later. Do not seed the demo user on a public deploy.
 
 ## Secrets
 
